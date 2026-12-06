@@ -10,13 +10,49 @@ from __future__ import annotations
 import io
 import json
 import pickle
+import platform
 from datetime import datetime, timezone
+from importlib import metadata as importlib_metadata
 from typing import Any, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
 
+from calisenseaq import __version__
 from calisenseaq.modules.diagnostics import COEFFICIENT_TABLE_COLUMNS
+
+SOFTWARE_NAME = f"CaliSenseAQ {__version__}"
+
+# Distributions whose versions can change a run's numbers or its exported model.
+_PROVENANCE_PACKAGES = (
+    "numpy",
+    "pandas",
+    "scikit-learn",
+    "scipy",
+    "statsmodels",
+    "xgboost",
+    "streamlit",
+)
+
+
+def software_environment() -> Dict[str, Any]:
+    """Return the CaliSenseAQ, Python and key package versions of this run.
+
+    The CaliSenseAQ version comes from ``__version__`` rather than package
+    metadata, because a hosted deployment may run the source without installing
+    the package. A package that is not installed is recorded as ``None``.
+    """
+    packages: Dict[str, Optional[str]] = {}
+    for name in _PROVENANCE_PACKAGES:
+        try:
+            packages[name] = importlib_metadata.version(name)
+        except importlib_metadata.PackageNotFoundError:
+            packages[name] = None
+    return {
+        "calisenseaq": __version__,
+        "python": platform.python_version(),
+        "packages": packages,
+    }
 
 try:
     import yaml
@@ -189,7 +225,7 @@ def build_all_model_metrics_report(
     """Build a machine-readable report for every trained model."""
     report: Dict[str, Any] = {
         "created_at": datetime.now(timezone.utc).isoformat(),
-        "software": "CaliSenseAQ v5.0",
+        "software": SOFTWARE_NAME,
         "best_model_name": best_model_name,
         "leaderboard": (
             leaderboard.to_dict(orient="records")
@@ -297,7 +333,8 @@ def build_metadata(
             if normalization_method != "none"
             else "Feature columns in features_used order."
         ),
-        "software": "CaliSenseAQ v5.0",
+        "software": SOFTWARE_NAME,
+        "software_environment": software_environment(),
     }
 
 
@@ -359,7 +396,8 @@ def export_project_run_json(
 
     run = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
-        "software_version": "v5.0",
+        "software_version": __version__,
+        "software_environment": software_environment(),
         "selected_target_variable": selected_target or config.get("data", {}).get("target_column"),
         "selected_predictors": selected_predictors or [],
         "missing_value_strategy": config.get("preprocessing", {}).get("missing_strategy"),
@@ -460,7 +498,7 @@ def export_research_report_pdf(
         pdf,
         [
             ("Generated", generated_at),
-            ("Software", "CaliSenseAQ v5.0"),
+            ("Software", SOFTWARE_NAME),
             ("Best model", model_name),
             ("Selected target", selected_target or data_cfg.get("target_column")),
             ("Configured target", data_cfg.get("target_column")),
@@ -651,7 +689,7 @@ def export_model_summary_report_pdf(
     pdf.set_font("Helvetica", "", 10)
     generated_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
     pdf.cell(0, 6, _pdf_safe_text(f"Generated: {generated_at}"), new_x="LMARGIN", new_y="NEXT")
-    pdf.cell(0, 6, "Software: CaliSenseAQ v5.0", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 6, _pdf_safe_text(f"Software: {SOFTWARE_NAME}"), new_x="LMARGIN", new_y="NEXT")
     pdf.ln(4)
 
     # Model info

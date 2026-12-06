@@ -159,6 +159,46 @@ class TestExportBundle:
         assert meta["pipeline_config"]["random_state"] == _base_config["app"]["random_state"]
         assert "created_at" in meta
 
+    def test_exports_record_the_running_version_not_a_fixed_one(self, ols_result, _base_config):
+        import platform
+
+        import sklearn
+
+        from calisenseaq import __version__
+        from calisenseaq.modules.exporter import export_project_run_json
+
+        out, result = ols_result
+        meta = json.loads(
+            export_metadata_json_bytes(
+                model_name="ols_regression", features_used=result.feature_names,
+                metrics=result.metrics, config=_base_config,
+            )
+        )
+        run = json.loads(export_project_run_json(_base_config, metrics=result.metrics))
+
+        assert meta["software"] == f"CaliSenseAQ {__version__}"
+        assert run["software_version"] == __version__
+        for env in (meta["software_environment"], run["software_environment"]):
+            assert env["calisenseaq"] == __version__
+            assert env["python"] == platform.python_version()
+            assert env["packages"]["scikit-learn"] == sklearn.__version__
+            assert set(env["packages"]) >= {"numpy", "pandas", "statsmodels", "streamlit"}
+
+    def test_a_missing_package_is_recorded_as_none(self, monkeypatch):
+        from importlib import metadata as importlib_metadata
+
+        from calisenseaq.modules import exporter
+
+        real_version = importlib_metadata.version
+
+        def fake_version(name):
+            if name == "xgboost":
+                raise importlib_metadata.PackageNotFoundError(name)
+            return real_version(name)
+
+        monkeypatch.setattr(exporter.importlib_metadata, "version", fake_version)
+        assert exporter.software_environment()["packages"]["xgboost"] is None
+
     def test_config_yaml_round_trips(self, _base_config):
         import yaml
 

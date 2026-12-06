@@ -31,6 +31,12 @@
   fitted predictions come from a model refit on all rows. With Holdout the
   model is fitted on the training split only, so those predictions are
   in-sample except for the held-out test rows.
+- **Exports record the version that produced them.** The metadata JSON,
+  `project_run.json`, the all-model metrics report and both PDF reports said
+  "v5.0" whatever the running version. They now use `__version__`, and the two
+  JSON files add a `software_environment` block with the Python version and the
+  versions of numpy, pandas, scikit-learn, scipy, statsmodels, xgboost and
+  streamlit.
 
 ---
 
