@@ -1,6 +1,8 @@
 # OCR of Sreekanth Sir Comments
 
-Source folder: `comments_sreekanth_sir`
+Source: photographs of handwritten review notes, 2026-07-27. The photographs
+were in the repository until 2026-12-06 and are now kept privately; the
+headings below keep their original file names.
 
 Notes:
 - This was transcribed from handwritten JPEG images.

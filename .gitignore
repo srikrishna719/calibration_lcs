@@ -14,5 +14,6 @@ dist/
 *.egg-info/
 .streamlit/secrets.toml
 .claude/settings.local.json
+comments_sreekanth_sir/
 data/
 
