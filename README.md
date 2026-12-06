@@ -1,5 +1,7 @@
 # CaliSenseAQ
 
+[![tests](https://github.com/srikrishna719/calibration_lcs/actions/workflows/tests.yml/badge.svg)](https://github.com/srikrishna719/calibration_lcs/actions/workflows/tests.yml)
+
 Python application for calibrating low-cost air quality sensor (LCS)
 measurements against reference-grade data using a scientifically robust, reproducible
 machine learning pipeline.

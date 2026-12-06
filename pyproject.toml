@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,15 +7,14 @@ name = "calisenseaq"
 dynamic = ["version"]
 description = "Calibrate low-cost air quality sensor measurements against reference-grade data with a reproducible, leakage-safe ML pipeline."
 readme = "README.md"
-license = { file = "LICENSE" }
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
 authors = [{ name = "Sri Krishna" }]
-# Provisional: only 3.12 has been verified so far. The CI matrix decides the
-# real floor, and this line follows it.
+# Keep in step with the Python versions tested in .github/workflows/tests.yml.
 requires-python = ">=3.10"
 keywords = ["air quality", "low-cost sensors", "calibration", "machine learning", "PM2.5"]
 classifiers = [
     "Programming Language :: Python :: 3",
-    "License :: OSI Approved :: BSD License",
     "Operating System :: OS Independent",
     "Intended Audience :: Science/Research",
     "Topic :: Scientific/Engineering :: Atmospheric Science",
