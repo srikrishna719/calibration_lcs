@@ -27,6 +27,10 @@
   `streamlit_app.py` now reloads the package when its source files change
   (`ui/source_reload.py`). A session that trained before the update gets a note
   to retrain, because its old model objects can no longer be exported.
+- **The results view describes Holdout's final model correctly.** It said full
+  fitted predictions come from a model refit on all rows. With Holdout the
+  model is fitted on the training split only, so those predictions are
+  in-sample except for the held-out test rows.
 
 ---
 
