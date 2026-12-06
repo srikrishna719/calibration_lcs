@@ -423,10 +423,21 @@ def _prediction_frame(result, scope: str) -> pd.DataFrame:
     return result.full_predictions.copy()
 
 
-def _prediction_scope_caption(scope: str) -> str:
+def _prediction_scope_caption(scope: str, validation_method: str | None = None) -> str:
     if scope == "validation":
         return "Showing validation predictions. These are the predictions used for leaderboard metrics."
-    return "Showing full fitted predictions from the final model refit on all available modelling rows."
+    if validation_method == "holdout":
+        # The holdout model is fitted once on the training split and never refit,
+        # so its "full" predictions mix in-sample rows with the held-out tail.
+        return (
+            "Showing full fitted predictions on every modelling row. With Holdout, the final "
+            "model was fitted on the training split only, so those rows are in-sample and "
+            "only the held-out test rows are out-of-sample."
+        )
+    return (
+        "Showing full fitted predictions from the final model refit on all available "
+        "modelling rows. Every row is in-sample."
+    )
 
 
 def _render_time_feature_validation_warning(
@@ -2548,11 +2559,14 @@ def render_results():
         key="results_prediction_scope",
         help=(
             "Validation predictions match the leaderboard metrics. Full fitted predictions "
-            "come from the final model refit on all available modelling rows."
+            "are the final model's predictions on every modelling row, including rows it was "
+            "trained on. With Holdout the final model is fitted on the training split only; "
+            "with the other methods it is refit on all rows."
         ),
     )
     prediction_scope = "validation" if prediction_scope_label == "Validation predictions" else "full"
-    st.caption(_prediction_scope_caption(prediction_scope))
+    validation_method = result.metrics.get("validation_method")
+    st.caption(_prediction_scope_caption(prediction_scope, validation_method))
 
     with st.expander("Saved run history", expanded=False):
         _render_run_history("results_run_history")
@@ -2652,7 +2666,7 @@ def render_results():
                 key="res_multi_scatter", filename_prefix="multi_model_scatter",
             )
         with comp_tabs[1]:
-            st.caption(_prediction_scope_caption(prediction_scope))
+            st.caption(_prediction_scope_caption(prediction_scope, validation_method))
             ts_frames = [
                 _prediction_frame(model_result, prediction_scope)[["timestamp", "actual", "predicted"]].assign(model=model_name)
                 for model_name, model_result in selected_results.items()
