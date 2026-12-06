@@ -62,6 +62,61 @@ _PARAM_GRIDS: Dict[str, Dict[str, list]] = {
 
 STATSMODELS_LINEAR_MODELS = {"ols_regression", "multiple_linear_regression"}
 
+# OLS Regression is the simple calibration line: the reference regressed on one
+# sensor reading. Multiple Linear Regression uses every selected predictor
+# (typically that reading plus temperature and humidity). Both are fitted with
+# statsmodels, so both report p-values and standard errors.
+SINGLE_PREDICTOR_MODELS = {"ols_regression"}
+
+
+def default_ols_predictor(
+    feature_columns: List[str],
+    target_name: str,
+    sensor_prefix: str = "sensor",
+) -> Optional[str]:
+    """Guess the sensor's own reading of the target pollutant, by column name.
+
+    Returns the shortest sensor-prefixed column whose name contains
+    ``target_name`` (case-insensitive), so ``sensor_pm25_raw`` is preferred over
+    engineered columns derived from it such as ``sensor_pm25_raw_lag_1``.
+    Returns ``None`` when no column matches; the caller must then name the
+    predictor explicitly (``training.ols_predictor``).
+    """
+    target = str(target_name).strip().lower()
+    prefix = f"{str(sensor_prefix).strip().lower()}_"
+    if not target:
+        return None
+    matches = [
+        str(column) for column in feature_columns
+        if str(column).lower().startswith(prefix) and target in str(column).lower()
+    ]
+    if not matches:
+        return None
+    return min(matches, key=lambda column: (len(column), column))
+
+
+def _model_columns(
+    model_name: str,
+    feature_names: List[str],
+    ols_predictor: Optional[str],
+) -> List[str]:
+    """Columns a model is fitted on: one sensor reading for OLS, else all."""
+    if model_name not in SINGLE_PREDICTOR_MODELS:
+        return feature_names
+    if not ols_predictor:
+        raise ValueError(
+            "OLS Regression fits the reference against a single sensor reading, but no "
+            "predictor was chosen and none could be inferred from the column names. "
+            "Choose it on the Modelling step, or set training.ols_predictor in the config."
+        )
+    if ols_predictor not in feature_names:
+        raise ValueError(
+            f"The OLS predictor '{ols_predictor}' is not among the training features "
+            f"({', '.join(feature_names)}). Include it in the feature subset, or choose "
+            "another OLS predictor."
+        )
+    return [ols_predictor]
+
 
 class StatsmodelsOLSRegressor(RegressorMixin, BaseEstimator):
     """Small sklearn-compatible wrapper around statsmodels OLS results.
@@ -563,6 +618,7 @@ def train_models(
     normalization_method: str = "none",
     outlier_method: str = "none",
     outlier_threshold: float = 1.5,
+    ols_predictor: Optional[str] = None,
 ) -> List[TrainingResult]:
     """Train all configured models and collect evaluation outputs.
 
@@ -585,6 +641,11 @@ def train_models(
         "robust"). Pass the *unscaled* dataframe together with this argument
         rather than pre-scaling: the scaler is then fit per training fold, and
         it is stored inside the fitted model so exports work on raw data.
+    ols_predictor:
+        The single sensor column OLS Regression is fitted on. Required when
+        ``ols_regression`` is selected; every other model uses all features.
+        Each ``TrainingResult.feature_names`` records the columns its model
+        was actually fitted on.
 
     Returns
     -------
@@ -620,6 +681,10 @@ def train_models(
 
     for model_name, model in models.items():
         best_params: Dict[str, Any] = {}
+        model_columns = _model_columns(model_name, feature_names, ols_predictor)
+        model_features = features[model_columns]
+        model_x_train = x_train[model_columns]
+        model_x_test = x_test[model_columns]
         if model_name in STATSMODELS_LINEAR_MODELS:
             model = StatsmodelsOLSRegressor()
 
@@ -648,7 +713,7 @@ def train_models(
                 model, best_params = tune_hyperparameters(
                     model_name=model_name,
                     model=model,
-                    x_train=x_train,
+                    x_train=model_x_train,
                     y_train=y_train,
                     n_iter=n_iter,
                     cv_folds=folds,
@@ -656,14 +721,14 @@ def train_models(
                     validation_method=validation_method,
                 )
             else:
-                model.fit(x_train, y_train)
+                model.fit(model_x_train, y_train)
             outlier_clipper = fitted_outlier_clipper(model)
             outlier_flags = (
-                outlier_clipper.outlier_flags(x_test).to_numpy()
+                outlier_clipper.outlier_flags(model_x_test).to_numpy()
                 if outlier_clipper is not None
-                else np.zeros(len(x_test), dtype=bool)
+                else np.zeros(len(model_x_test), dtype=bool)
             )
-            test_preds = model.predict(x_test)
+            test_preds = model.predict(model_x_test)
             validation_pred_df = pd.DataFrame({
                 "timestamp": ts_test.values,
                 "actual": y_test.values,
@@ -680,7 +745,7 @@ def train_models(
             # that are later scored as validation data.
             validation_pred_df, nested_best_params = generate_validation_predictions(
                 model=model,
-                features=features,
+                features=model_features,
                 target=target,
                 timestamps=timestamps,
                 folds=folds,
@@ -699,7 +764,7 @@ def train_models(
                 model, best_params = tune_hyperparameters(
                     model_name=model_name,
                     model=model,
-                    x_train=features,
+                    x_train=model_features,
                     y_train=target,
                     n_iter=n_iter,
                     cv_folds=folds,
@@ -707,18 +772,18 @@ def train_models(
                     validation_method=validation_method,
                 )
             else:
-                model.fit(features, target)
+                model.fit(model_features, target)
 
         metrics["validation_method"] = validation_method
 
         full_preds_df = pd.DataFrame({
             "timestamp": timestamps.values,
             "actual": target.values,
-            "predicted": model.predict(features),
+            "predicted": model.predict(model_features),
         })
 
         regressor = final_estimator(model)
-        importance, coefs, intercept = extract_feature_importance(regressor, feature_names)
+        importance, coefs, intercept = extract_feature_importance(regressor, model_columns)
         coefficient_table = None
         standard_errors = None
         t_statistics = None
@@ -754,7 +819,7 @@ def train_models(
             metrics=metrics,
             test_predictions=validation_pred_df.reset_index(drop=True),
             full_predictions=full_preds_df.reset_index(drop=True),
-            feature_names=feature_names,
+            feature_names=model_columns,
             feature_importance=importance,
             coefficients=coefs,
             intercept_value=intercept,

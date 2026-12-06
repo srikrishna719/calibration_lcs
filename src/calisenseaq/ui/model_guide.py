@@ -30,11 +30,18 @@ def render_model_reference_guide() -> None:
         with _mtabs[0]:
             st.markdown("#### Linear Regression (Ordinary Least Squares)")
             st.markdown(
-                "The baseline model. Fits a straight-line relationship between your sensor features and "
-                "the reference PM value by **minimising the sum of squared errors**. "
-                "No regularisation — every feature gets a coefficient. Fast and fully interpretable."
+                "The baseline models. Both fit a straight-line relationship to the reference value by "
+                "**minimising the sum of squared errors**, with no regularisation, and both report "
+                "p-values, standard errors and t-statistics. They differ in their inputs:\n\n"
+                "• **OLS Regression** uses **one** sensor column — by default the sensor's own reading "
+                "of the target (e.g. `sensor_pm25_raw`), chosen under *OLS predictor* below. "
+                "This is the classic calibration line: a gain and an offset.\n"
+                "• **Multiple Linear Regression** uses **every selected predictor**, typically that "
+                "reading plus temperature and humidity, so it can correct for their influence."
             )
-            st.markdown("**Formula:**")
+            st.markdown("**Formula (OLS Regression):**")
+            st.latex(r"\hat{y} = \beta_0 + \beta_1 x")
+            st.markdown("**Formula (Multiple Linear Regression):**")
             st.latex(r"\hat{y} = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + \cdots + \beta_n x_n")
             st.markdown("**Objective (what it minimises):**")
             st.latex(r"\min_{\boldsymbol{\beta}} \sum_{i=1}^{N}(y_i - \hat{y}_i)^2")

@@ -94,6 +94,7 @@ from calisenseaq.pipeline.run_pipeline import (
     build_export_bundle,
     load_config,
     load_input_data,
+    resolve_ols_predictor,
     run_alignment_stage,
     run_eda_stage,
     run_preprocessing_stage,
@@ -2254,6 +2255,30 @@ def render_modelling():
         )
         config["training"]["selected_models"] = selected_models if selected_models else available_keys
 
+        if "ols_regression" in config["training"]["selected_models"]:
+            current_ols = config["training"].get("ols_predictor")
+            if current_ols not in sensor_base_cols:
+                current_ols = resolve_ols_predictor(
+                    sensor_base_cols, target_col, {**config, "training": {}}
+                )
+            ols_predictor = st.selectbox(
+                "OLS predictor (single sensor column)",
+                sensor_base_cols,
+                index=sensor_base_cols.index(current_ols) if current_ols in sensor_base_cols else None,
+                placeholder="Choose the sensor column OLS Regression is fitted on",
+                help=(
+                    "OLS Regression is the simple calibration line: the reference against one "
+                    "sensor reading, usually the sensor's own measurement of the target. "
+                    "Multiple Linear Regression uses every selected feature instead."
+                ),
+            )
+            config["training"]["ols_predictor"] = ols_predictor
+            if ols_predictor is None:
+                st.warning(
+                    "No sensor column matches the target name. Choose the OLS predictor "
+                    "before training."
+                )
+
     with st.expander("⚙️ Manual Hyperparameters", expanded=False):
         st.caption(
             "Set hyperparameters by hand. These values are used **unless** Auto-Tuning is enabled "
@@ -2384,6 +2409,17 @@ def render_modelling():
         key="feat_multiselect",
     )
     st.session_state.selected_features = selected if selected else None
+    ols_predictor = config["training"].get("ols_predictor")
+    if (
+        "ols_regression" in config["training"].get("selected_models", [])
+        and selected
+        and ols_predictor
+        and ols_predictor not in selected
+    ):
+        st.warning(
+            f"The OLS predictor `{ols_predictor}` is not in this feature subset. "
+            "Add it, or choose another OLS predictor under Training Settings."
+        )
 
     st.markdown("---")
     if st.button("🚀 Train Models", key="run_modeling", width='stretch'):

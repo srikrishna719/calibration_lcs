@@ -85,13 +85,18 @@ docs/
 
 | Model | Type | Hyperparameters (UI-exposed) |
 |---|---|---|
-| OLS Regression | Linear (statsmodels): p-values, standard errors, t-statistics | — |
-| Multiple Linear Regression | Same statsmodels OLS fit as OLS Regression at present | — |
+| OLS Regression | Simple linear calibration on **one** sensor column (statsmodels): p-values, standard errors, t-statistics | `training.ols_predictor` |
+| Multiple Linear Regression | Linear on **all** selected predictors, e.g. the sensor reading plus temperature and humidity (statsmodels, same statistics) | — |
 | Ridge Regression | Regularised linear | `alpha` |
 | Lasso Regression | Sparse linear | `alpha` |
 | Random Forest | Ensemble (bagging) | `n_estimators`, `max_depth` |
 | XGBoost | Ensemble (boosting) | `n_estimators`, `max_depth`, `learning_rate` |
 
+> OLS Regression's single predictor defaults to the sensor's own reading of the target,
+> found by name (for target `pm25`, the shortest `sensor_*` column containing `pm25`,
+> e.g. `sensor_pm25_raw`). Choose another on the Modelling step or set
+> `training.ols_predictor`.
+>
 > XGBoost is optional — gracefully skipped if not installed.
 
 ## Install

@@ -46,15 +46,15 @@ MODEL_DISPLAY_NAMES: Dict[str, str] = {
 MODEL_INFO: Dict[str, Dict[str, str]] = {
     "ols_regression": {
         "name": "OLS Regression",
-        "description": "Ordinary Least Squares via statsmodels — provides p-values, standard errors, t-statistics, and full regression diagnostics.",
-        "strengths": "Full statistical inference (p-values, confidence intervals), coefficient interpretability, assumption testing",
-        "limitations": "Assumes linearity, no regularisation, sensitive to multicollinearity",
+        "description": "Simple linear calibration: the reference regressed on one sensor reading (by default the sensor's own measurement of the target), fitted with statsmodels — provides p-values, standard errors and t-statistics.",
+        "strengths": "The classic calibration line (gain and offset); easy to interpret and to compare with published calibrations",
+        "limitations": "Cannot correct for temperature, humidity or other influences, because it sees one predictor only",
     },
     "multiple_linear_regression": {
         "name": "Multiple Linear Regression",
-        "description": "Standard linear regression via scikit-learn. Fits a linear relationship by minimising sum of squared errors.",
-        "strengths": "Fast, interpretable, good baseline. No hyperparameters to tune.",
-        "limitations": "No regularisation, sensitive to correlated features, no p-values without statsmodels",
+        "description": "The reference regressed on all selected predictors (e.g. the sensor reading plus temperature and humidity), fitted with statsmodels — provides p-values, standard errors and t-statistics.",
+        "strengths": "Corrects for environmental influences while staying linear and interpretable. No hyperparameters to tune.",
+        "limitations": "Assumes linearity, no regularisation, sensitive to correlated predictors (multicollinearity)",
     },
     "ridge": {
         "name": "Ridge Regression",

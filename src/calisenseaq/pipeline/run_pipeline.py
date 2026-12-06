@@ -14,7 +14,7 @@ import pandas as pd
 from calisenseaq.config.validation import load_config as _load_validated_config
 from calisenseaq.evaluation.comparator import create_leaderboard, select_best_model
 from calisenseaq.models.predict import predict_with_model
-from calisenseaq.models.train import fitted_scaler, train_models
+from calisenseaq.models.train import default_ols_predictor, fitted_scaler, train_models
 from calisenseaq.modules.alignment import align_and_merge_datasets
 from calisenseaq.modules.data_loader import load_and_validate_dataset
 from calisenseaq.modules.eda import generate_eda_outputs
@@ -376,6 +376,47 @@ def deployable_feature_subset(
     return deployable or None
 
 
+def resolve_ols_predictor(
+    feature_columns: List[str],
+    target_column: str,
+    config: Dict[str, Any],
+) -> Optional[str]:
+    """The single sensor column OLS Regression is fitted on.
+
+    ``training.ols_predictor`` wins when set. Otherwise the sensor's own reading
+    of the target is inferred from the column names (for target
+    ``reference_pm25``, the shortest sensor column containing ``pm25``). Returns
+    ``None`` when nothing matches; training then explains how to choose one.
+    """
+    explicit = config.get("training", {}).get("ols_predictor")
+    if explicit:
+        return str(explicit)
+    data_cfg = config.get("data", {})
+    reference_prefix = f"{data_cfg.get('reference_prefix', 'reference')}_"
+    target_name = (
+        target_column[len(reference_prefix):]
+        if target_column.startswith(reference_prefix)
+        else target_column
+    )
+    return default_ols_predictor(
+        feature_columns, target_name, str(data_cfg.get("sensor_prefix", "sensor"))
+    )
+
+
+def _candidate_feature_columns(
+    dataframe: Any,
+    timestamp_column: str,
+    target_column: str,
+    feature_subset: Optional[List[str]],
+) -> List[str]:
+    if feature_subset:
+        return [str(column) for column in feature_subset]
+    return [
+        str(column) for column in dataframe.select_dtypes(include="number").columns
+        if column not in (timestamp_column, target_column)
+    ]
+
+
 # -----------------------------------------------------------------------
 # Stage 5 — Feature Engineering + Modelling
 # -----------------------------------------------------------------------
@@ -464,6 +505,11 @@ def run_modeling_stage(
         outlier_threshold=float(
             config.get("preprocessing", {}).get("sensor", config.get("preprocessing", {}))
             .get("outlier_threshold", 1.5)
+        ),
+        ols_predictor=resolve_ols_predictor(
+            _candidate_feature_columns(featured_df, ts_col, target_col, feature_subset),
+            target_col,
+            config,
         ),
     )
     leaderboard = create_leaderboard(results, config["evaluation"])
@@ -559,6 +605,11 @@ def train_on_prepared_dataset(
         outlier_threshold=float(
             config.get("preprocessing", {}).get("sensor", config.get("preprocessing", {}))
             .get("outlier_threshold", 1.5)
+        ),
+        ols_predictor=resolve_ols_predictor(
+            _candidate_feature_columns(prepared_df, ts_col, target_column, feature_subset),
+            target_column,
+            config,
         ),
     )
     leaderboard = create_leaderboard(results, config["evaluation"])

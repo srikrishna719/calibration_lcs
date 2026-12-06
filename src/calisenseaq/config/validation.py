@@ -183,6 +183,15 @@ def validate_config(config: Any, source: str = "configuration") -> Dict[str, Any
             f"got {selected!r}."
         )
 
+    ols_predictor = training.get("ols_predictor")
+    if ols_predictor is not None and (
+        not isinstance(ols_predictor, str) or not ols_predictor.strip()
+    ):
+        raise ConfigError(
+            "training.ols_predictor must name one sensor column, or be null to infer it "
+            f"from the target name; got {ols_predictor!r}."
+        )
+
     method = str(training.get("validation_method", "")).strip().lower()
     normalized_method = method.replace("_", "").replace("-", "").replace(" ", "")
     if normalized_method and normalized_method not in _VALIDATION_METHODS:

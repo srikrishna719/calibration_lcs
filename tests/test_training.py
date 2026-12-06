@@ -77,7 +77,9 @@ class TestPredictWithFittedFeatures:
             merged, TARGET, config_factory([model_name]), feature_subset=SUBSET
         )
         result = out["training_results"][model_name]
-        assert result.feature_names == SUBSET
+        # OLS Regression is the one-predictor calibration line; the rest use the subset.
+        expected = ["sensor_pm25_raw"] if model_name == "ols_regression" else SUBSET
+        assert result.feature_names == expected
         assert out["calibrated_dataset"]["calibrated_value"].notna().all()
 
     def test_source_column_order_does_not_change_predictions(self, merged, config_factory):

@@ -76,6 +76,11 @@ training:
     - lasso
     - random_forest
     - xgboost
+  # OLS Regression fits the reference against this one sensor column; Multiple
+  # Linear Regression uses all predictors. null = the sensor's own reading of the
+  # target, found by name (for target pm25: the shortest sensor_* column containing
+  # "pm25", e.g. sensor_pm25_raw).
+  ols_predictor: null
   model_params:
     ridge:
       alpha: 1.0
