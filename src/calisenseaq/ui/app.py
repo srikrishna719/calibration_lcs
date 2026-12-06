@@ -18,7 +18,6 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
-import streamlit.components.v1 as components
 
 
 class _SafeEncoder(json.JSONEncoder):
@@ -46,6 +45,7 @@ def _cfg_to_json(config: Any) -> str:
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 REPO_README_PATH = PACKAGE_ROOT.parents[1] / "README.md"
 
+from calisenseaq import __version__
 from calisenseaq.ui.model_guide import render_model_reference_guide
 from calisenseaq.ui.theme import build_custom_css
 from calisenseaq.ui.demo_workflow import (
@@ -789,7 +789,12 @@ def _sync_native_theme(theme: str) -> None:
     })();
     </script>
     """.replace("__DESIRED__", desired)
-    components.html(js, height=0, width=0)
+    # Runs the script in the page itself (window.parent is then the page's own
+    # window). This replaces components.html, which is deprecated and scheduled
+    # for removal; st.iframe was not used because a frame with no visible
+    # content falls back to a 150px blank. The script is the fixed code above,
+    # with only "Light"/"Dark" substituted -- never user input.
+    st.html(js, unsafe_allow_javascript=True)
 
 
 def _render_theme_toggle():
@@ -3247,7 +3252,7 @@ def main():
 
     # Sidebar info
     st.sidebar.markdown("---")
-    st.sidebar.caption("v5.0 - CaliSenseAQ")
+    st.sidebar.caption(f"CaliSenseAQ v{__version__}")
     if st.session_state.config:
         st.sidebar.caption(f"Target: {st.session_state.config['data']['target_column']}")
     if st.session_state.selected_model_name:
