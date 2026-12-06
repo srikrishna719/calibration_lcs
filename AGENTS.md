@@ -16,16 +16,21 @@ Windows environment; the shell used by tooling here is bash (use `/` paths, `/de
 # Setup (PowerShell venv already exists at .venv / .venv-1)
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1        # PowerShell activation
-pip install -r requirements.txt
-pip install xgboost                 # optional — gracefully skipped if absent
+pip install -e ".[test,xgboost]"   # the package, editable, plus pytest and xgboost
+                                    # (xgboost is optional — gracefully skipped if absent)
 
 # Run the Streamlit UI (primary entry point)
-streamlit run ui/app.py
-streamlit run ui/app.py --server.port 8502        # alternate port
-
-# Run the full pipeline non-interactively
-python pipeline/run_pipeline.py
+streamlit run streamlit_app.py
+streamlit run streamlit_app.py --server.port 8502   # alternate port
 ```
+
+There is no command-line entry point yet. To run the full pipeline non-interactively,
+call `run_full_pipeline(reference, sensor, config)` from
+`calisenseaq.pipeline.run_pipeline`.
+
+The code is the `calisenseaq` package under `src/` (src layout). Tests import the
+installed package, so run `pip install -e .` before `pytest`. Paths in the
+Architecture section below are relative to `src/calisenseaq/`.
 
 Tests are pytest, under `tests/`, with fixtures in `tests/conftest.py`:
 
@@ -98,7 +103,7 @@ slope, intercept). `comparator.py` builds the ranked leaderboard and selects the
 (sorted per `config["evaluation"]`, default by RMSE ascending).
 
 ### Streamlit UI (`ui/app.py`)
-Single large module — the only entry point. Patterns to follow when editing:
+Single large module — the only UI, launched through the root `streamlit_app.py` shim. Patterns to follow when editing:
 - **13-step wizard** defined by `STEPS` / `STEP_KEYS` (Upload → Preprocessing → Alignment →
   EDA → Variable Selection → Feature Engineering → Normalization → Modelling →
   Validation & Results → Statistical Diagnostics → Residual Analysis → Export → README).

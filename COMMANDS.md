@@ -33,11 +33,16 @@ deactivate
 
 ## 📥 Install Dependencies
 
-### Install all requirements
+### Install the package and its requirements
+
+The code is the `calisenseaq` package under `src/`. Install it editable, so changes
+take effect without reinstalling:
 
 ```powershell
-pip install -r requirements.txt
+pip install -e ".[test]"
 ```
+
+`requirements.txt` lists the same dependencies, with the reason for each version floor.
 
 ### Install a specific package
 
@@ -48,7 +53,7 @@ pip install <package-name>
 ### Install XGBoost (optional)
 
 ```powershell
-pip install xgboost
+pip install -e ".[xgboost]"
 ```
 
 ### Freeze current packages to requirements.txt
@@ -70,19 +75,19 @@ pip list
 ### Launch Streamlit UI
 
 ```powershell
-streamlit run ui/app.py
+streamlit run streamlit_app.py
 ```
 
 ### Launch on a specific port
 
 ```powershell
-streamlit run ui/app.py --server.port 8502
+streamlit run streamlit_app.py --server.port 8502
 ```
 
 ### Launch without opening the browser automatically
 
 ```powershell
-streamlit run ui/app.py --server.headless true
+streamlit run streamlit_app.py --server.headless true
 ```
 
 ---
@@ -91,9 +96,8 @@ streamlit run ui/app.py --server.headless true
 
 ### Run the full pipeline directly
 
-```powershell
-python pipeline/run_pipeline.py
-```
+There is no command-line entry point yet. From Python, call
+`run_full_pipeline(reference, sensor, config)` in `calisenseaq.pipeline.run_pipeline`.
 
 ---
 
@@ -265,7 +269,7 @@ python scripts/render_diagrams.py
 
 ## 📄 Sample Data
 
-Located in `sample_data/`:
+Located in `src/calisenseaq/sample_data/`:
 
 | File | Description |
 |------|-------------|
@@ -288,5 +292,5 @@ http://localhost:8501
 
 - Always activate the virtual environment before running any commands.
 - `xgboost` is optional — the app runs without it.
-- The config file is at `config/default.yaml` and controls all pipeline defaults.
+- The config file is at `src/calisenseaq/config/default.yaml` and controls all pipeline defaults.
 - Exports (CSV, PKL, JSON, YAML) are generated in the UI's Export step.

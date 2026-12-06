@@ -45,6 +45,10 @@ wizard, inspects each stage, and exports a reproducible bundle.
 
 Pure Python, no compiled components. Roughly 13.8k lines of tracked Python.
 
+The code is the `calisenseaq` package in `src/calisenseaq/` (src layout); the
+first seven entries below live there. Install it with `pip install -e .` — tests
+import the installed package.
+
 ```
 config/          default.yaml (the single source of tunable behaviour) + validation.py
 modules/         stage implementations — data_loader, preprocessing, alignment, eda,
@@ -59,6 +63,8 @@ tests/           pytest suite, 415 tests, conftest.py holds fixtures
 sample_data/     bundled synthetic reference + sensor CSVs (168 rows, 7 days)
 scripts/         one-off data-prep scripts for the 2025 co-location dataset
 docs/versions/   historical plan documents (v0–v5); not current design docs
+streamlit_app.py root entry point for Streamlit (runs calisenseaq/ui/app.py)
+ui/app.py        root-level shim kept only for the Streamlit Cloud deployment
 ```
 
 `data/` is **gitignored** and holds the real 2025 co-location files. Anything that
@@ -310,9 +316,12 @@ Windows. Tooling here uses bash (`/` paths, `/dev/null`). Two virtualenvs exist,
 and **`.venv` is the one with the test dependencies** — `.venv-1` has no pytest.
 
 ```bash
-streamlit run ui/app.py          # primary entry point
-python pipeline/run_pipeline.py  # non-interactive full run
+pip install -e ".[test]"        # once per venv; tests import the package
+streamlit run streamlit_app.py  # primary entry point
 ```
+
+There is no command-line entry point yet; call `run_full_pipeline()` from
+`calisenseaq.pipeline.run_pipeline` for a non-interactive run.
 
 Deployed at `https://calibration-lcs.streamlit.app/`, auto-deploying from GitHub
 `main`. One Streamlit Cloud behaviour worth knowing: after a push that adds a new

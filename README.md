@@ -37,34 +37,37 @@ The application supports:
 ## Structure
 
 ```
-modules/
-  data_loader.py         — CSV load, timestamp parse, timezone normalization
-  preprocessing.py       — IQR/z-score outlier removal; ffill/bfill/interpolate/interpolate_ffill imputation
-  alignment.py           — Resample, cross-correlation lag detection, inner/nearest merge
-  eda.py                 — Distributions, correlation heatmap, missing-value heatmap, time-series, anomalies
-  feature_engineering.py — Lag, rolling, time features; polynomial expansion; pairwise interactions
-  leakage.py             — Pairwise detection of predictors encoding the target or a reference channel
-  exporter.py            — CSV/JSON/YAML/pickle serialization with provenance metadata
-  plots.py               — Plotting utilities (scatter, multi-model grid, residual diagnostics)
-models/
-  model_registry.py      — Supported regressors with parameter overrides
-  train.py               — Time-aware split, TimeSeriesSplit CV, feature importance, RandomizedSearchCV
-  predict.py             — Prediction helpers
-evaluation/
-  metrics.py             — Full calibration metric suite
-  comparator.py          — Ranked leaderboard with all metrics
-pipeline/
-  run_pipeline.py        — 6-stage orchestrator (load → preprocess → align → EDA → model → export)
-ui/
-  app.py                 — 13-step Streamlit workflow
-  theme.py               — Light/dark palettes and the CSS block
-  model_guide.py         — Per-model reference content shown on the Modelling step
-config/
-  default.yaml           — Full pipeline configuration
-  validation.py          — Fills missing sections from defaults; rejects unusable values by name
-sample_data/
-  reference_dataset.csv         — 7-day reference-grade demo dataset (168 rows)
-  low_cost_sensor_dataset.csv   — 7-day LCS demo dataset (168 rows)
+streamlit_app.py           — Streamlit entry point (runs calisenseaq/ui/app.py)
+pyproject.toml             — Package metadata and dependencies
+src/calisenseaq/
+  modules/
+    data_loader.py         — CSV load, timestamp parse, timezone normalization
+    preprocessing.py       — IQR/z-score outlier removal; ffill/bfill/interpolate/interpolate_ffill imputation
+    alignment.py           — Resample, cross-correlation lag detection, inner/nearest merge
+    eda.py                 — Distributions, correlation heatmap, missing-value heatmap, time-series, anomalies
+    feature_engineering.py — Lag, rolling, time features; polynomial expansion; pairwise interactions
+    leakage.py             — Pairwise detection of predictors encoding the target or a reference channel
+    exporter.py            — CSV/JSON/YAML/pickle serialization with provenance metadata
+    plots.py               — Plotting utilities (scatter, multi-model grid, residual diagnostics)
+  models/
+    model_registry.py      — Supported regressors with parameter overrides
+    train.py               — Time-aware split, TimeSeriesSplit CV, feature importance, RandomizedSearchCV
+    predict.py             — Prediction helpers
+  evaluation/
+    metrics.py             — Full calibration metric suite
+    comparator.py          — Ranked leaderboard with all metrics
+  pipeline/
+    run_pipeline.py        — 6-stage orchestrator (load → preprocess → align → EDA → model → export)
+  ui/
+    app.py                 — 13-step Streamlit workflow
+    theme.py               — Light/dark palettes and the CSS block
+    model_guide.py         — Per-model reference content shown on the Modelling step
+  config/
+    default.yaml           — Full pipeline configuration
+    validation.py          — Fills missing sections from defaults; rejects unusable values by name
+  sample_data/
+    reference_dataset.csv         — 7-day reference-grade demo dataset (168 rows)
+    low_cost_sensor_dataset.csv   — 7-day LCS demo dataset (168 rows)
 docs/
   development_history.md        — Phases, version record and architecture diagrams
   versions/v0_plan.md … v5_plan.md — Detailed implementation plans per version
@@ -84,19 +87,22 @@ docs/
 
 ## Install
 
+From a clone of this repository:
+
 ```bash
-pip install -r requirements.txt
+pip install -e .              # add ".[xgboost]" for the optional XGBoost model
 ```
 
 ## Run
 
 ```bash
-streamlit run ui/app.py
+streamlit run streamlit_app.py
 ```
 
 ## Tests
 
 ```bash
+pip install -e ".[test]"
 pytest                      # full suite
 pytest -m "not slow"        # skip the multi-model pipeline runs
 pytest -m realdata          # only the 2025 co-location tests (skipped if data/ is absent)
