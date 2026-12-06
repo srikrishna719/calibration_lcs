@@ -90,9 +90,48 @@ class TestRejection:
         with pytest.raises(ConfigError, match="TimeSeriesSplit, K-Fold or Holdout"):
             validate_config({"training": {"validation_method": "bootstrap"}})
 
-    @pytest.mark.parametrize("method", ["timeseriessplit", "K-Fold", "holdout", "TimeSeriesSplit"])
+    def test_predictive_mode_rejects_noncausal_imputation(self):
+        with pytest.raises(ConfigError, match="cannot use backward fill or linear interpolation"):
+            validate_config({
+                "preprocessing": {
+                    "sensor": {"missing_strategy": "linear_interpolation_forward_fill"}
+                }
+            })
+
+    def test_retrospective_mode_allows_noncausal_imputation(self):
+        config = validate_config({
+            "training": {"evaluation_mode": "retrospective"},
+            "preprocessing": {
+                "sensor": {"missing_strategy": "linear_interpolation_forward_fill"}
+            },
+        })
+        assert config["training"]["evaluation_mode"] == "retrospective"
+
+    def test_negative_feature_lag_is_rejected(self):
+        with pytest.raises(ConfigError, match="negative lags use future observations"):
+            validate_config({"feature_engineering": {"lag_steps": [-1]}})
+
+    def test_nearest_alignment_requires_a_positive_tolerance(self):
+        with pytest.raises(ConfigError, match="nearest_tolerance must be greater than zero"):
+            validate_config({
+                "alignment": {"merge_strategy": "nearest", "nearest_tolerance": "0min"}
+            })
+
+    def test_negative_max_lag_is_rejected(self):
+        with pytest.raises(ConfigError, match="alignment.max_lag_steps"):
+            validate_config({"alignment": {"max_lag_steps": -1}})
+
+    @pytest.mark.parametrize("method", ["timeseriessplit", "holdout", "TimeSeriesSplit"])
     def test_accepted_validation_methods(self, method):
         assert validate_config({"training": {"validation_method": method}})
+
+    def test_kfold_requires_explicit_retrospective_mode(self):
+        with pytest.raises(ConfigError, match="K-Fold mixes earlier and later observations"):
+            validate_config({"training": {"validation_method": "kfold"}})
+        config = validate_config({
+            "training": {"validation_method": "kfold", "evaluation_mode": "retrospective"}
+        })
+        assert config["training"]["validation_method"] == "kfold"
 
 
 class TestUploadPath:

@@ -162,9 +162,12 @@ class TestStatsmodelsWrapper:
 class TestValidationMethods:
     @pytest.mark.parametrize("method", ["timeseriessplit", "kfold", "holdout"])
     def test_each_method_produces_metrics_and_predictions(self, merged, config_factory, method):
+        evaluation_mode = "retrospective" if method == "kfold" else "predictive"
         results = train_models(
             merged, TARGET, TIMESTAMP,
-            config_factory(["ridge"], validation_method=method)["training"],
+            config_factory(
+                ["ridge"], validation_method=method, evaluation_mode=evaluation_mode
+            )["training"],
         )
         result = results[0]
         assert result.validation_method == method
@@ -176,6 +179,13 @@ class TestValidationMethods:
             train_models(
                 merged, TARGET, TIMESTAMP,
                 config_factory(["ridge"], validation_method="bootstrap")["training"],
+            )
+
+    def test_kfold_is_rejected_in_predictive_mode(self, merged, config_factory):
+        with pytest.raises(ValueError, match="K-Fold mixes earlier and later observations"):
+            train_models(
+                merged, TARGET, TIMESTAMP,
+                config_factory(["ridge"], validation_method="kfold")["training"],
             )
 
     def test_too_few_rows_rejected(self, merged, config_factory):

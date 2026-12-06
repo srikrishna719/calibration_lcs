@@ -193,6 +193,9 @@ def align_and_merge_datasets(
     rule = str(config.get("resample_rule", "1h"))
     aggregation = str(config.get("aggregation", "mean"))
     merge_strategy = str(config.get("merge_strategy", "inner"))
+    max_lag_steps = config.get("max_lag_steps", 0)
+    if isinstance(max_lag_steps, bool) or int(max_lag_steps) != float(max_lag_steps) or int(max_lag_steps) < 0:
+        raise ValueError("alignment.max_lag_steps must be a non-negative integer.")
 
     dropped_columns = {
         "reference": non_numeric_columns(reference_df, timestamp_column),
@@ -219,7 +222,7 @@ def align_and_merge_datasets(
         timestamp_column=timestamp_column,
         reference_target_column=reference_target_column,
         sensor_feature_column=sensor_feature_col,
-        max_lag_steps=int(config.get("max_lag_steps", 0)),
+        max_lag_steps=int(max_lag_steps),
     )
 
     sensor_aligned = apply_lag(sen_resampled, timestamp_column, lag_steps)
@@ -239,27 +242,46 @@ def align_and_merge_datasets(
     )
 
     # Merge using selected strategy
+    sensor_match_column = "_matched_sensor_timestamp"
+    sen_renamed[sensor_match_column] = sen_renamed[timestamp_column]
     if merge_strategy == "nearest":
         ref_renamed[timestamp_column] = pd.to_datetime(ref_renamed[timestamp_column])
         sen_renamed[timestamp_column] = pd.to_datetime(sen_renamed[timestamp_column])
         ref_sorted = ref_renamed.sort_values(timestamp_column)
         sen_sorted = sen_renamed.sort_values(timestamp_column)
+        tolerance_value = config.get("nearest_tolerance", "30min")
+        tolerance = None
+        if tolerance_value is not None and str(tolerance_value).strip():
+            try:
+                tolerance = pd.Timedelta(tolerance_value)
+            except (TypeError, ValueError) as exc:
+                raise ValueError(
+                    "alignment.nearest_tolerance must be a pandas duration such as '30min'."
+                ) from exc
+            if pd.isna(tolerance) or tolerance <= pd.Timedelta(0):
+                raise ValueError("alignment.nearest_tolerance must be greater than zero.")
         merged = pd.merge_asof(
             ref_sorted, sen_sorted,
             on=timestamp_column,
             direction="nearest",
+            tolerance=tolerance,
         )
     else:
         merged = ref_renamed.merge(sen_renamed, on=timestamp_column, how="inner")
 
+    matched_rows = merged[sensor_match_column].notna()
+    matched_records = int(matched_rows.sum())
+    used_sensor_records = int(merged.loc[matched_rows, sensor_match_column].nunique())
+    reference_records = len(ref_resampled)
+    sensor_records = len(sensor_aligned)
+    unmatched_records = max(0, reference_records - matched_records) + max(
+        0, sensor_records - used_sensor_records
+    )
+    merged = merged.drop(columns=[sensor_match_column])
     merged = merged.dropna().reset_index(drop=True)
     if merged.empty:
         raise ValueError("No overlapping aligned records were found between the datasets.")
 
-    matched_records = len(merged)
-    reference_records = len(ref_resampled)
-    sensor_records = len(sen_resampled)
-    unmatched_records = max(0, reference_records + sensor_records - (matched_records * 2))
     alignment_percentage = round(
         (matched_records / max(reference_records, sensor_records, 1)) * 100,
         2,

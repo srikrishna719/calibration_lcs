@@ -18,7 +18,7 @@ data:
   reference_prefix: reference
 
 preprocessing:
-  missing_strategy: linear_interpolation_forward_fill
+  missing_strategy: forward_fill
   outlier_method: iqr
   outlier_threshold: 1.5
   # A row is dropped when ANY screened column calls it an outlier, so the loss
@@ -26,11 +26,11 @@ preprocessing:
   # independent gaussian columns). Name columns here to screen only those.
   outlier_columns: []
   reference:
-    missing_strategy: linear_interpolation_forward_fill
+    missing_strategy: forward_fill
     outlier_method: none
     outlier_threshold: 1.5
   sensor:
-    missing_strategy: linear_interpolation_forward_fill
+    missing_strategy: forward_fill
     outlier_method: iqr
     outlier_threshold: 1.5
 
@@ -40,6 +40,7 @@ alignment:
   max_lag_steps: 0
   lag_column: auto
   merge_strategy: inner
+  nearest_tolerance: 30min
 
 feature_engineering:
   enabled: true
@@ -67,6 +68,7 @@ training:
   include_target_encoding_predictors: false
   cross_validation_folds: 5
   validation_method: timeseriessplit
+  evaluation_mode: predictive
   selected_models:
     - ols_regression
     - multiple_linear_regression

@@ -75,7 +75,8 @@ class TestEstimatorComposition:
 
     def test_no_scaling_leaves_a_bare_estimator(self, merged, scaled_config):
         out = train_on_prepared_dataset(merged, TARGET, scaled_config(["ridge"], method="none"))
-        assert not isinstance(out["training_results"]["ridge"].model, Pipeline)
+        assert isinstance(out["training_results"]["ridge"].model, Pipeline)
+        assert "scaler" not in out["training_results"]["ridge"].model.named_steps
         assert out["scaler"] is None
 
     def test_unwrapping_helpers(self):

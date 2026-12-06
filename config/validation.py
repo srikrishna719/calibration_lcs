@@ -18,6 +18,8 @@ from copy import deepcopy
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Tuple
 
+import pandas as pd
+
 try:
     import yaml
 except ImportError:  # pragma: no cover
@@ -188,6 +190,87 @@ def validate_config(config: Any, source: str = "configuration") -> Dict[str, Any
             f"training.validation_method must be TimeSeriesSplit, K-Fold or Holdout, "
             f"got {training.get('validation_method')!r}."
         )
+
+    evaluation_mode = str(training.get("evaluation_mode", "predictive")).strip().lower()
+    if evaluation_mode not in {"predictive", "retrospective"}:
+        raise ConfigError(
+            "training.evaluation_mode must be 'predictive' or 'retrospective'."
+        )
+    if evaluation_mode == "predictive" and normalized_method in {
+        "kfold", "crossvalidation", "kfoldcrossvalidation"
+    }:
+        raise ConfigError(
+            "K-Fold mixes earlier and later observations and is not valid for predictive "
+            "time-series evaluation. Use TimeSeriesSplit or Holdout, or explicitly select "
+            "training.evaluation_mode='retrospective'."
+        )
+
+    preprocessing = merged["preprocessing"]
+    prep_blocks = [preprocessing]
+    prep_blocks.extend(
+        block for block in (preprocessing.get("reference"), preprocessing.get("sensor"))
+        if isinstance(block, Mapping)
+    )
+    noncausal_strategies = {
+        "backward fill", "bfill", "linear interpolation", "interpolate",
+        "linear interpolation + forward fill", "interpolate ffill",
+        "linear interpolation forward fill", "linear interpolation + backward fill",
+        "interpolate bfill", "linear interpolation backward fill",
+    }
+    if evaluation_mode == "predictive":
+        for block in prep_blocks:
+            strategy = str(block.get("missing_strategy", "none")).strip().lower().replace("_", " ")
+            if strategy in noncausal_strategies:
+                raise ConfigError(
+                    "Predictive validation cannot use backward fill or linear interpolation "
+                    "because those strategies can use future observations. Use Forward Fill, "
+                    "No Treatment, or Drop Missing Rows, or explicitly select retrospective mode."
+                )
+    for block in prep_blocks:
+        outlier_method = "".join(
+            char for char in str(block.get("outlier_method", "none")).lower()
+            if char.isalnum()
+        )
+        if outlier_method not in {"none", "iqr", "zscore"}:
+            raise ConfigError(
+                "preprocessing.outlier_method must be None, IQR, or Z-score."
+            )
+        if outlier_method != "none":
+            _require_number(
+                "preprocessing", "outlier_threshold", block.get("outlier_threshold"),
+                minimum=0,
+            )
+            if float(block["outlier_threshold"]) <= 0:
+                raise ConfigError("preprocessing.outlier_threshold must be greater than zero.")
+
+    alignment = merged["alignment"]
+    merge_strategy = str(alignment.get("merge_strategy", "inner")).strip().lower()
+    if merge_strategy not in {"inner", "nearest"}:
+        raise ConfigError("alignment.merge_strategy must be 'inner' or 'nearest'.")
+    _require_number(
+        "alignment", "max_lag_steps", alignment.get("max_lag_steps", 0),
+        minimum=0, integer=True,
+    )
+    if merge_strategy == "nearest":
+        tolerance_value = alignment.get("nearest_tolerance")
+        try:
+            tolerance = pd.Timedelta(tolerance_value)
+        except (TypeError, ValueError) as exc:
+            raise ConfigError(
+                "alignment.nearest_tolerance must be a positive duration such as '30min'."
+            ) from exc
+        if pd.isna(tolerance) or tolerance <= pd.Timedelta(0):
+            raise ConfigError("alignment.nearest_tolerance must be greater than zero.")
+
+    lag_steps = merged["feature_engineering"].get("lag_steps", [])
+    if not isinstance(lag_steps, (list, tuple)):
+        raise ConfigError("feature_engineering.lag_steps must be a list of non-negative integers.")
+    for lag in lag_steps:
+        if isinstance(lag, bool) or not isinstance(lag, (int, float)) or int(lag) != lag or lag < 0:
+            raise ConfigError(
+                "feature_engineering.lag_steps must contain non-negative integers; "
+                "negative lags use future observations."
+            )
 
     _require_number("app", "random_state", merged["app"].get("random_state", 42), integer=True)
 

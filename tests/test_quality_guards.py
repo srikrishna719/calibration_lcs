@@ -25,6 +25,7 @@ from evaluation.metrics import (
 from modules.exporter import _pdf_safe_text
 from modules.feature_engineering import select_feature_columns
 from modules.preprocessing import preprocess_dataset
+from pipeline.run_pipeline import run_preprocessing_stage
 
 
 class TestMape:
@@ -131,6 +132,39 @@ class TestOutlierTransparency:
         assert summary.outlier_rows_by_column == {}
         assert summary.rows_removed_as_outliers == 0
 
+    def test_fold_safe_mode_keeps_flagged_rows_for_validation(self):
+        frame = self._clean_frame(1, rows=20)
+        frame.loc[19, "c0"] = 1000.0
+        cfg = {"missing_strategy": "none", "outlier_method": "iqr", "outlier_threshold": 1.5}
+
+        processed, summary = preprocess_dataset(
+            frame, "timestamp", cfg, preserve_outliers=True
+        )
+
+        assert len(processed) == len(frame)
+        assert summary.rows_removed_as_outliers == 0
+        assert summary.rows_flagged_as_outliers > 0
+
+    def test_pipeline_preprocessing_retains_outliers_for_fold_fitting(self, config):
+        timestamps = pd.date_range("2025-01-01", periods=20, freq="h")
+        reference = pd.DataFrame({"timestamp": timestamps, "pm25": np.arange(20, dtype=float)})
+        sensor_values = np.arange(20, dtype=float)
+        sensor_values[-1] = 1000.0
+        sensor = pd.DataFrame({"timestamp": timestamps, "pm25_raw": sensor_values})
+        config["preprocessing"]["reference"].update({
+            "missing_strategy": "none", "outlier_method": "none",
+        })
+        config["preprocessing"]["sensor"].update({
+            "missing_strategy": "none", "outlier_method": "iqr",
+        })
+
+        outputs = run_preprocessing_stage(reference, sensor, config)
+
+        assert len(outputs["sensor_processed"]) == len(sensor)
+        summary = outputs["preprocessing_summary"]["sensor"]
+        assert summary.rows_removed_as_outliers == 0
+        assert summary.rows_flagged_as_outliers > 0
+
 
 class TestConfigConsolidation:
     def test_the_legacy_blocks_fold_into_training(self):
@@ -146,7 +180,7 @@ class TestConfigConsolidation:
     def test_an_explicit_training_value_wins(self):
         config = validate_config({
             "validation": {"method": "holdout"},
-            "training": {"validation_method": "kfold"},
+            "training": {"validation_method": "kfold", "evaluation_mode": "retrospective"},
         })
         assert config["training"]["validation_method"] == "kfold"
 

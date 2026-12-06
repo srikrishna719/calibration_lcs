@@ -25,6 +25,7 @@ class PreprocessingSummary:
     # a surprising total explainable.
     outlier_rows_by_column: Dict[str, int] = field(default_factory=dict)
     outlier_columns: List[str] = field(default_factory=list)
+    rows_flagged_as_outliers: int = 0
 
     @property
     def rows_removed(self) -> int:
@@ -73,6 +74,24 @@ def _canonical_missing_strategy(method: str) -> str:
     if key not in _MISSING_STRATEGY_ALIASES:
         raise ValueError(f"Unsupported missing value strategy '{method}'.")
     return _MISSING_STRATEGY_ALIASES[key]
+
+
+def validate_missing_strategy_for_validation(method: str, evaluation_mode: str) -> None:
+    """Reject imputations that use future observations in predictive runs."""
+    strategy = _canonical_missing_strategy(method)
+    mode = str(evaluation_mode or "predictive").strip().lower()
+    noncausal = {
+        "backward_fill",
+        "linear_interpolation",
+        "linear_interpolation_forward_fill",
+        "linear_interpolation_backward_fill",
+    }
+    if strategy in noncausal and mode != "retrospective":
+        raise ValueError(
+            f"Missing-value strategy '{method}' can use future observations. "
+            "Predictive validation permits No Treatment, Forward Fill, or Drop Missing Rows; "
+            "set training.evaluation_mode to 'retrospective' to use noncausal imputation."
+        )
 
 
 def _canonical_outlier_method(method: str) -> str:
@@ -241,6 +260,7 @@ def preprocess_dataset(
     timestamp_column: str,
     config: Dict[str, object],
     exclude_columns: Iterable[str] | None = None,
+    preserve_outliers: bool = False,
 ) -> tuple[pd.DataFrame, PreprocessingSummary]:
     """Run preprocessing for a single dataset.
 
@@ -257,6 +277,9 @@ def preprocess_dataset(
         with the number of columns even on clean data.
     exclude_columns:
         Columns excluded from numeric preprocessing.
+    preserve_outliers:
+        Keep flagged observations in the returned frame so outlier bounds can
+        be fitted within each model-validation training fold.
 
     Returns
     -------
@@ -283,13 +306,18 @@ def preprocess_dataset(
     threshold = float(config.get("outlier_threshold", 1.5))
     per_column = outlier_mask_by_column(transformed, outlier_columns, method, threshold)
     rows_by_column = {column: int((~mask).sum()) for column, mask in per_column.items()}
-
-    transformed = remove_outliers(
-        dataframe=transformed,
-        numeric_columns=outlier_columns,
-        method=method,
-        threshold=threshold,
+    rows_flagged = (
+        int((~pd.concat(per_column, axis=1).all(axis=1)).sum())
+        if per_column else 0
     )
+
+    if not preserve_outliers:
+        transformed = remove_outliers(
+            dataframe=transformed,
+            numeric_columns=outlier_columns,
+            method=method,
+            threshold=threshold,
+        )
     summary = PreprocessingSummary(
         original_rows=original_rows,
         cleaned_rows=len(transformed),
@@ -300,5 +328,6 @@ def preprocess_dataset(
         ),
         outlier_rows_by_column=dict(sorted(rows_by_column.items(), key=lambda kv: -kv[1])),
         outlier_columns=outlier_columns,
+        rows_flagged_as_outliers=rows_flagged,
     )
     return transformed, summary

@@ -130,16 +130,20 @@ class TestDeployablePredictors:
         features = out["training_results"]["ridge"].feature_names
         assert not any(c.startswith("reference_") for c in features)
 
-    def test_reference_columns_flatter_the_metrics(self, merged, config_factory):
+    def test_reference_columns_are_only_used_when_explicitly_enabled(self, merged, config_factory):
         excluded = run_modeling_stage(merged, config_factory(["ridge"]))
         cfg = config_factory(["ridge"])
         cfg["training"]["include_reference_predictors"] = True
         included = run_modeling_stage(merged, cfg)
 
-        assert (
-            included["training_results"]["ridge"].metrics["rmse"]
-            < excluded["training_results"]["ridge"].metrics["rmse"]
-        ), "reference columns should look better; that is exactly why they mislead"
+        assert not any(
+            name.startswith("reference_")
+            for name in excluded["training_results"]["ridge"].feature_names
+        )
+        assert any(
+            name.startswith("reference_")
+            for name in included["training_results"]["ridge"].feature_names
+        )
 
     def test_an_explicit_subset_from_the_caller_wins(self, merged, config_factory):
         out = run_modeling_stage(merged, config_factory(["ridge"]), feature_subset=["sensor_pm25_raw"])

@@ -107,6 +107,11 @@ def create_lag_features(
     lag_steps: List[int],
 ) -> pd.DataFrame:
     """Create lagged copies of selected features."""
+    invalid_lags = [int(lag) for lag in lag_steps if int(lag) < 0]
+    if invalid_lags:
+        raise ValueError(
+            "Feature lag steps must be non-negative; negative lags use future observations."
+        )
     engineered = dataframe.copy()
     for column in feature_columns:
         for lag in lag_steps:

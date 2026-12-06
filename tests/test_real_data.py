@@ -127,13 +127,17 @@ class TestTargetEncodingColumns:
             [TIMESTAMP, TARGET, "sensor_pm25", "pm25_sensor_minus_reference"]
         ].dropna().reset_index(drop=True)
         frame[TIMESTAMP] = pd.to_datetime(frame[TIMESTAMP])
+        leaked_config = config_factory(["ridge"])
+        honest_config = config_factory(["ridge"])
+        leaked_config["preprocessing"]["sensor"]["outlier_method"] = "none"
+        honest_config["preprocessing"]["sensor"]["outlier_method"] = "none"
 
         leaked = train_on_prepared_dataset(
-            frame, TARGET, config_factory(["ridge"]),
+            frame, TARGET, leaked_config,
             feature_subset=["sensor_pm25", "pm25_sensor_minus_reference"],
         )
         honest = train_on_prepared_dataset(
-            frame, TARGET, config_factory(["ridge"]), feature_subset=["sensor_pm25"],
+            frame, TARGET, honest_config, feature_subset=["sensor_pm25"],
         )
         assert leaked["training_results"]["ridge"].metrics["r2"] > 0.999
         assert honest["training_results"]["ridge"].metrics["r2"] < 0.95

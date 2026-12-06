@@ -19,6 +19,7 @@ from sklearn.pipeline import Pipeline
 from evaluation.metrics import calculate_regression_metrics
 from models.model_registry import get_selected_models
 from modules.diagnostics import compute_coefficient_table
+from modules.model_preprocessing import FoldOutlierClipper
 from modules.normalization import build_scaler
 
 try:
@@ -153,8 +154,10 @@ SCALER_STEP = "scaler"
 def build_estimator(
     model: RegressorMixin | StatsmodelsOLSRegressor,
     normalization_method: str = "none",
+    outlier_method: str = "none",
+    outlier_threshold: float = 1.5,
 ) -> RegressorMixin | StatsmodelsOLSRegressor | Pipeline:
-    """Compose ``model`` with a scaler when normalization is requested.
+    """Compose fold-fitted preprocessing, scaling, and the regressor.
 
     Scaling is part of the estimator rather than a prior transform of the whole
     dataset. Two things follow, and both matter:
@@ -165,10 +168,23 @@ def build_estimator(
       raw sensor readings instead of silently requiring the caller to
       reproduce an unavailable transform.
     """
+    steps = []
+    if str(outlier_method).strip().lower() != "none":
+        steps.append(("outlier_clip", FoldOutlierClipper(outlier_method, outlier_threshold)))
     scaler = build_scaler(normalization_method)
-    if scaler is None:
+    if scaler is not None:
+        steps.append((SCALER_STEP, scaler))
+    if not steps:
         return model
-    return Pipeline([(SCALER_STEP, scaler), (MODEL_STEP, model)])
+    steps.append((MODEL_STEP, model))
+    return Pipeline(steps)
+
+
+def fitted_outlier_clipper(estimator: RegressorMixin | StatsmodelsOLSRegressor | Pipeline):
+    """Return the fitted fold outlier transformer when present."""
+    if isinstance(estimator, Pipeline):
+        return estimator.named_steps.get("outlier_clip")
+    return None
 
 
 def final_estimator(
@@ -510,11 +526,19 @@ def generate_validation_predictions(
         else:
             fold_model.fit(x_fold, y_fold)
 
-        fold_preds = fold_model.predict(features.iloc[test_idx])
+        x_test = features.iloc[test_idx]
+        outlier_clipper = fitted_outlier_clipper(fold_model)
+        outlier_flags = (
+            outlier_clipper.outlier_flags(x_test).to_numpy()
+            if outlier_clipper is not None
+            else np.zeros(len(x_test), dtype=bool)
+        )
+        fold_preds = fold_model.predict(x_test)
         predictions.append(pd.DataFrame({
             "timestamp": timestamps.iloc[test_idx].values,
             "actual": target.iloc[test_idx].values,
             "predicted": fold_preds,
+            "outlier_flag": outlier_flags,
         }))
 
     if not predictions:
@@ -537,6 +561,8 @@ def train_models(
     random_state: int = 42,
     feature_subset: Optional[List[str]] = None,
     normalization_method: str = "none",
+    outlier_method: str = "none",
+    outlier_threshold: float = 1.5,
 ) -> List[TrainingResult]:
     """Train all configured models and collect evaluation outputs.
 
@@ -580,6 +606,14 @@ def train_models(
     models = get_selected_models(config=config, random_state=random_state)
     folds = int(config.get("cross_validation_folds", 5))
     validation_method = _canonical_validation_method(config.get("validation_method", "timeseriessplit"))
+    if (
+        validation_method == "kfold"
+        and str(config.get("evaluation_mode", "predictive")).strip().lower() != "retrospective"
+    ):
+        raise ValueError(
+            "K-Fold mixes earlier and later observations and is unavailable in predictive mode. "
+            "Use TimeSeriesSplit or Holdout, or explicitly set evaluation_mode='retrospective'."
+        )
     tuning_cfg: Dict[str, Any] = config.get("tuning", {})  # type: ignore[assignment]
     results: List[TrainingResult] = []
     feature_names = features.columns.tolist()
@@ -590,7 +624,12 @@ def train_models(
             model = StatsmodelsOLSRegressor()
 
         # Scaling travels with the estimator: fit per fold, exported with the model.
-        model = build_estimator(model, normalization_method)
+        model = build_estimator(
+            model,
+            normalization_method,
+            outlier_method=outlier_method,
+            outlier_threshold=outlier_threshold,
+        )
 
         # --- tuning configuration ---
         model_tune = tuning_cfg.get(model_name, {})
@@ -618,11 +657,18 @@ def train_models(
                 )
             else:
                 model.fit(x_train, y_train)
+            outlier_clipper = fitted_outlier_clipper(model)
+            outlier_flags = (
+                outlier_clipper.outlier_flags(x_test).to_numpy()
+                if outlier_clipper is not None
+                else np.zeros(len(x_test), dtype=bool)
+            )
             test_preds = model.predict(x_test)
             validation_pred_df = pd.DataFrame({
                 "timestamp": ts_test.values,
                 "actual": y_test.values,
                 "predicted": test_preds,
+                "outlier_flag": outlier_flags,
             })
             metrics = calculate_regression_metrics(
                 y_true=y_test,

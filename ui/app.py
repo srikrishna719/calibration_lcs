@@ -68,6 +68,7 @@ from config.validation import load_config_text
 from evaluation.metrics import MAPE_MIN_DENOMINATOR
 from modules.data_loader import list_excel_sheets, read_tabular, summarize_duplicate_timestamps
 from modules.feature_engineering import dataset_span_days, monotonic_time_features
+from modules.apply_calibration import apply_calibration, calibrated_column_name
 from modules.leakage import find_reference_encoding_columns, find_target_encoding_columns
 from modules.normalization import get_normalization_summary, normalize_dataset
 from modules.units import (
@@ -118,6 +119,7 @@ STEPS = [
     "📏 Normalization",
     "🤖 Modelling",
     "✅ Validation & Results",
+    "🛰️ Apply Calibration",
     "📐 Statistical Diagnostics",
     "🔬 Residual Analysis",
     "💾 Export",
@@ -127,8 +129,8 @@ STEPS = [
 STEP_KEYS = [
     "upload", "preprocessing", "alignment", "eda",
     "variable_selection", "feature_engineering", "normalization",
-    "modelling", "validation_results", "statistical_diagnostics",
-    "residual_analysis", "export", "readme",
+    "modelling", "validation_results", "apply_calibration",
+    "statistical_diagnostics", "residual_analysis", "export", "readme",
 ]
 
 # Preprocessing UI options (full display names mapped to backend aliases)
@@ -701,6 +703,7 @@ def init_state():
         "normalization_outputs": None,
         "diagnostics_outputs": None,
         "residual_analysis_outputs": None,
+        "apply_calibration_outputs": None,
         "export_bundle": None,
         "run_history": [],
         # Feature engineering extras
@@ -727,23 +730,26 @@ _DOWNSTREAM_FROM_UPLOAD = (
     "selected_target", "selected_predictors", "selected_model_name",
     "variable_selection_outputs", "feature_engineering_outputs", "normalization_outputs",
     "modeling_outputs", "diagnostics_outputs",
-    "residual_analysis_outputs", "export_bundle", "featured_preview", "selected_features",
+    "residual_analysis_outputs", "apply_calibration_outputs", "export_bundle",
+    "featured_preview", "selected_features",
 )
 _DOWNSTREAM_FROM_PREPROCESSING = (
     "alignment_outputs", "eda_outputs", "selected_target", "selected_predictors",
     "selected_model_name", "variable_selection_outputs", "feature_engineering_outputs",
     "normalization_outputs", "modeling_outputs", "diagnostics_outputs",
-    "residual_analysis_outputs", "export_bundle",
+    "residual_analysis_outputs", "apply_calibration_outputs", "export_bundle",
     "featured_preview", "selected_features",
 )
 _DOWNSTREAM_FROM_ALIGNMENT = (
     "eda_outputs", "selected_target", "selected_predictors", "selected_model_name",
     "variable_selection_outputs", "feature_engineering_outputs", "normalization_outputs",
     "modeling_outputs", "diagnostics_outputs",
-    "residual_analysis_outputs", "export_bundle", "featured_preview", "selected_features",
+    "residual_analysis_outputs", "apply_calibration_outputs", "export_bundle",
+    "featured_preview", "selected_features",
 )
 _DOWNSTREAM_FROM_MODELING = (
-    "diagnostics_outputs", "residual_analysis_outputs", "export_bundle"
+    "diagnostics_outputs", "residual_analysis_outputs",
+    "apply_calibration_outputs", "export_bundle",
 )
 
 
@@ -1256,8 +1262,8 @@ def render_preprocessing():
 
     st.caption(
         "The **sensor (LCS)** and **reference** datasets are cleaned **independently** — "
-        "each has its own missing-value strategy and outlier settings. "
-        "Missing values are filled first, then outliers are removed."
+        "each has its own missing-value strategy and outlier settings. Outlier candidates "
+        "are retained here so validation can fit its bounds on training folds only."
     )
 
     def _preprocess_controls(cfg: dict, key_prefix: str, default_missing: str, default_outlier: str) -> dict:
@@ -1283,13 +1289,13 @@ def render_preprocessing():
             ),
         )
         outlier_method = c2.selectbox(
-            "Outlier removal method",
+            "Outlier detection method",
             OUTLIER_OPTIONS,
             index=OUTLIER_OPTIONS.index(str(cfg.get("outlier_method", default_outlier)))
             if str(cfg.get("outlier_method", default_outlier)) in OUTLIER_OPTIONS else OUTLIER_OPTIONS.index(default_outlier),
             key=f"{key_prefix}_outlier",
             help=(
-                "Statistical method used to flag and remove extreme readings:\n\n"
+                "Statistical method used to flag extreme readings for fold-local treatment:\n\n"
                 "• **iqr** — outside Q1 − k×IQR or Q3 + k×IQR. Robust to non-normal data.\n"
                 "• **zscore** — beyond k standard deviations from the mean.\n"
                 "• **none** — no outlier removal (threshold disabled)."
@@ -1366,16 +1372,16 @@ def render_preprocessing():
             section("Reference Summary")
             st.markdown(
                 info_pill(f"Original: {ref_s.original_rows}")
-                + info_pill(f"Cleaned: {ref_s.cleaned_rows}")
-                + info_pill(f"Outliers removed: {ref_s.rows_removed_as_outliers}"),
+                + info_pill(f"After missing-value handling: {ref_s.cleaned_rows}")
+                + info_pill(f"Outlier candidates flagged: {ref_s.rows_flagged_as_outliers}"),
                 unsafe_allow_html=True,
             )
         with c2:
             section("Sensor Summary")
             st.markdown(
                 info_pill(f"Original: {sen_s.original_rows}")
-                + info_pill(f"Cleaned: {sen_s.cleaned_rows}")
-                + info_pill(f"Outliers removed: {sen_s.rows_removed_as_outliers}"),
+                + info_pill(f"After missing-value handling: {sen_s.cleaned_rows}")
+                + info_pill(f"Outlier candidates flagged: {sen_s.rows_flagged_as_outliers}"),
                 unsafe_allow_html=True,
             )
 
@@ -2124,6 +2130,26 @@ def render_modelling():
             "Controls the train/test split, cross-validation strategy, "
             "and which models are trained. All selected models run in sequence."
         )
+        evaluation_modes = {
+            "Predictive (causal, chronological)": "predictive",
+            "Retrospective (exploratory)": "retrospective",
+        }
+        current_mode = str(config["training"].get("evaluation_mode", "predictive"))
+        current_mode_label = next(
+            (label for label, value in evaluation_modes.items() if value == current_mode),
+            "Predictive (causal, chronological)",
+        )
+        evaluation_mode_label = st.selectbox(
+            "Evaluation mode",
+            list(evaluation_modes),
+            index=list(evaluation_modes).index(current_mode_label),
+            help=(
+                "Predictive mode blocks future-informed imputation, random K-Fold, and "
+                "full-dataset lag detection. Retrospective mode explicitly permits "
+                "exploratory analyses that may use observations from both time directions."
+            ),
+        )
+        evaluation_mode = evaluation_modes[evaluation_mode_label]
         c1, c2, c3 = st.columns(3)
         test_size = c1.slider(
             "Test split size",
@@ -2150,9 +2176,10 @@ def render_modelling():
         )
         validation_labels = {
             "TimeSeriesSplit (chronological CV)": "timeseriessplit",
-            "K-Fold (random CV)": "kfold",
             "Holdout (single train/test split)": "holdout",
         }
+        if evaluation_mode == "retrospective":
+            validation_labels["K-Fold (random CV)"] = "kfold"
         current_val = str(config["training"].get("validation_method", "timeseriessplit")).strip().lower()
         current_val_label = next(
             (lbl for lbl, key in validation_labels.items() if key == current_val),
@@ -2165,12 +2192,13 @@ def render_modelling():
             help=(
                 "Choose how models are validated:\n\n"
                 "• **TimeSeriesSplit** — chronological cross-validation (default, leakage-safe for time series).\n"
-                "• **K-Fold** — standard random k-fold cross-validation.\n"
-                "• **Holdout** — a single chronological train/test split (no cross-validation)."
+                + ("• **K-Fold** — random folds; available only in retrospective mode.\n" if evaluation_mode == "retrospective" else "")
+                + "• **Holdout** — a single chronological train/test split (no cross-validation)."
             ),
         )
         config["training"]["test_size"] = test_size
         config["training"]["cross_validation_folds"] = cv_folds
+        config["training"]["evaluation_mode"] = evaluation_mode
         config["training"]["validation_method"] = validation_labels[validation_label]
 
         _render_time_feature_validation_warning(
@@ -2367,8 +2395,8 @@ def render_modelling():
         with st.expander("How metrics are calculated", expanded=False):
             st.markdown(
                 "RMSE, MAE, R2, MAPE, Bias, Pearson r, Slope, and Intercept are calculated from "
-                "the selected validation method. TimeSeriesSplit and K-Fold use out-of-fold "
-                "validation predictions; Holdout uses the final chronological test split."
+                "the selected validation method. TimeSeriesSplit and retrospective K-Fold use "
+                "out-of-fold predictions; Holdout uses the final chronological test split."
             )
         st.dataframe(
             _format_metric_dataframe(out["leaderboard"])
@@ -2377,6 +2405,15 @@ def render_modelling():
             width='stretch',
         )
         st.success(f"🏆 Best model: **{out['best_model_name']}**")
+        best_result = out["training_results"][out["best_model_name"]]
+        validation_predictions = best_result.validation_predictions
+        if validation_predictions is not None and "outlier_flag" in validation_predictions:
+            flagged_count = int(validation_predictions["outlier_flag"].sum())
+            st.caption(
+                f"{flagged_count} validation observation(s) were flagged as outliers. "
+                "They remain included in the reported metrics; bounds were fitted on "
+                "training observations only."
+            )
         tuned = {n: r for n, r in out["training_results"].items() if r.best_params}
         if tuned:
             with st.expander("🔧 Best Hyperparameters Found", expanded=False):
@@ -2596,6 +2633,169 @@ def render_results():
 # ---------------------------------------------------------------------------
 # STEP 10: Statistical Diagnostics
 # ---------------------------------------------------------------------------
+
+def render_apply_calibration():
+    st.markdown("## Apply Calibration")
+    st.caption(
+        "Apply the fitted model to a low-cost sensor that was never co-located with "
+        "the reference instrument. Nothing is retrained and nothing is refitted: the "
+        "model, the scaler inside it, and its feature list are used exactly as they "
+        "came out of Modelling."
+    )
+
+    out = st.session_state.modeling_outputs
+    if out is None or st.session_state.config is None:
+        st.info(
+            "No calibration model is available yet. Complete the **Modelling** and "
+            "**Validation & Results** steps first, then come back here."
+        )
+        return
+
+    config = st.session_state.config
+    sel_name = st.session_state.selected_model_name or out["best_model_name"]
+    result = out["training_results"][sel_name]
+    target_col = (
+        st.session_state.selected_target
+        or f"{config['data']['reference_prefix']}_{config['data']['target_column']}"
+    )
+
+    # --- provenance: only what the app actually knows -----------------------
+    st.markdown("### Calibration model in use")
+    # Plain markdown rather than st.metric: model and column names are long
+    # enough that a metric tile truncates them to "Random..." / "referen...".
+    st.markdown(
+        f"- **Model:** {MODEL_DISPLAY_NAMES.get(sel_name, sel_name)}" + "\n"
+        f"- **Target:** `{target_col}`" + "\n"
+        f"- **Features:** {len(result.feature_names)}"
+    )
+
+    pills = [info_pill(f"Validation: {result.validation_method}")]
+    norm_method = getattr(result, "normalization_method", "none")
+    pills.append(info_pill(f"Scaling: {norm_method}"))
+    for key, label in (("rmse", "RMSE"), ("r2", "R2")):
+        value = result.metrics.get(key)
+        if isinstance(value, (int, float)):
+            pills.append(info_pill(f"{label}: {value:.3f}"))
+    st.markdown("".join(pills), unsafe_allow_html=True)
+    st.caption(
+        "Metrics describe the co-located training sensor. They do not measure "
+        "accuracy on the sensor you are about to calibrate, which has no reference "
+        "to be scored against."
+    )
+
+    with st.expander("Features this model requires", expanded=False):
+        st.caption(
+            "In fit order. The sensor prefix "
+            f"'{str(config['data'].get('sensor_prefix', 'sensor')).rstrip('_')}_' is added "
+            "to your uploaded columns automatically, so a file with a 'pm25' column "
+            "satisfies a 'sensor_pm25' feature."
+        )
+        st.dataframe(
+            pd.DataFrame({"feature": result.feature_names}),
+            width='stretch', hide_index=True,
+        )
+
+    # --- input --------------------------------------------------------------
+    st.markdown("### Uncalibrated sensor dataset")
+    uploaded = st.file_uploader(
+        "Sensor CSV or Excel",
+        type=["csv", "xlsx", "xlsm", "xls"],
+        key="apply_cal_upload",
+        help="Raw readings from the sensor you want calibrated. No reference data is needed.",
+    )
+    sheet_name = _select_worksheet(uploaded, "Sensor dataset", key="apply_cal_sheet")
+    sensor_id = st.text_input(
+        "Sensor ID",
+        value="",
+        placeholder="LCS_047",
+        key="apply_cal_sensor_id",
+        help="Metadata only. It names the download and the summary below, and never reaches the model.",
+    )
+
+    st.caption(
+        "On apply: the configured sensor missing-value strategy and the same feature "
+        "engineering run again, then the fitted model predicts. Outlier removal and "
+        "resampling are skipped — both belong to training, and either would change "
+        "the rows of the file you uploaded."
+    )
+
+    if st.button(
+        "Apply Calibration",
+        key="apply_cal_run",
+        width='stretch',
+        disabled=uploaded is None,
+    ):
+        with st.spinner("Applying the fitted model..."):
+            try:
+                raw_df = read_tabular(uploaded, sheet_name=sheet_name)
+                applied = apply_calibration(
+                    raw_dataframe=raw_df,
+                    model=result.model,
+                    feature_names=result.feature_names,
+                    config=config,
+                )
+                st.session_state.apply_calibration_outputs = {
+                    "result": applied,
+                    "sensor_id": sensor_id.strip(),
+                    "model_name": sel_name,
+                    "target": target_col,
+                }
+                st.success("Calibration applied.")
+            except Exception as e:
+                report_error(e)
+
+    applied_state = st.session_state.apply_calibration_outputs
+    if applied_state is None:
+        return
+
+    applied = applied_state["result"]
+    label = applied_state["sensor_id"] or "(not given)"
+
+    # --- results ------------------------------------------------------------
+    st.markdown("### Result")
+    st.markdown(
+        f"- **Sensor ID:** {label}" + "\n"
+        f"- **Model applied:** "
+        f"{MODEL_DISPLAY_NAMES.get(applied_state['model_name'], applied_state['model_name'])}" + "\n"
+        f"- **Target:** `{applied_state['target']}`"
+    )
+
+    r4, r5, r6 = st.columns(3)
+    r4.metric("Input rows", applied.total_rows)
+    r5.metric("Calibrated rows", applied.calibrated_rows)
+    r6.metric("Not calibrated", applied.failed_rows)
+
+    for note in applied.notes:
+        st.warning(note)
+
+    if applied.renamed_columns:
+        with st.expander("Columns matched to the training schema", expanded=False):
+            st.dataframe(
+                pd.DataFrame(
+                    {
+                        "uploaded column": list(applied.renamed_columns),
+                        "matched to": list(applied.renamed_columns.values()),
+                    }
+                ),
+                width='stretch', hide_index=True,
+            )
+    if applied.ignored_columns:
+        st.caption(
+            "Kept in the output but not used by the model: "
+            + ", ".join(applied.ignored_columns)
+        )
+
+    st.markdown(f"#### Preview — `{applied.calibrated_column}` appended")
+    st.dataframe(applied.dataset.head(20), width='stretch')
+
+    st.markdown("#### Download Calibrated Dataset")
+    slug = re.sub(r"[^A-Za-z0-9_.-]+", "_", label).strip("_") if applied_state["sensor_id"] else "sensor"
+    render_df_download(
+        applied.dataset,
+        key="apply_cal_csv",
+        filename=f"{slug or 'sensor'}_calibrated.csv",
+    )
+
 
 def render_statistical_diagnostics():
     st.subheader("\U0001f4d0 Statistical Diagnostics")
@@ -3064,10 +3264,11 @@ def main():
         STEPS[6]: render_normalization,
         STEPS[7]: render_modelling,
         STEPS[8]: render_results,
-        STEPS[9]: render_statistical_diagnostics,
-        STEPS[10]: render_residual_analysis,
-        STEPS[11]: render_export,
-        STEPS[12]: render_readme,
+        STEPS[9]: render_apply_calibration,
+        STEPS[10]: render_statistical_diagnostics,
+        STEPS[11]: render_residual_analysis,
+        STEPS[12]: render_export,
+        STEPS[13]: render_readme,
     }
     dispatch[st.session_state.current_step]()
 

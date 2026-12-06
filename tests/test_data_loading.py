@@ -6,6 +6,8 @@ which raised an opaque pandas TypeError on data that had uploaded cleanly.
 
 from __future__ import annotations
 
+from copy import deepcopy
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -112,6 +114,70 @@ class TestAlignment:
                 reference_target_column="pm25", sensor_prefix="sensor",
                 reference_prefix="reference", config=_base_config["alignment"],
             )
+
+    def test_nearest_match_tolerance_limits_matches_and_counts_unmatched_rows(self):
+        stamps = pd.date_range("2025-01-01", periods=2, freq="h")
+        reference = pd.DataFrame({"timestamp": stamps, "pm25": [10.0, 20.0]})
+        sensor = pd.DataFrame({
+            "timestamp": [stamps[0] + pd.Timedelta(minutes=2), stamps[1] + pd.Timedelta(minutes=20)],
+            "pm25_raw": [11.0, 21.0],
+        })
+        config = {
+            "resample_rule": "1min",
+            "aggregation": "mean",
+            "max_lag_steps": 0,
+            "lag_column": "auto",
+            "merge_strategy": "nearest",
+            "nearest_tolerance": "5min",
+        }
+
+        aligned, metadata = align_and_merge_datasets(
+            reference, sensor, "timestamp", "pm25", "sensor", "reference", config
+        )
+
+        assert len(aligned) == 1
+        assert metadata["matched_records"] == 1
+        assert metadata["unmatched_records"] == 2
+        assert metadata["alignment_percentage"] == 50.0
+
+    def test_nearest_match_tolerance_rejects_negative_durations(self):
+        stamps = pd.date_range("2025-01-01", periods=2, freq="h")
+        frame = pd.DataFrame({"timestamp": stamps, "pm25": [1.0, 2.0]})
+        config = {
+            "resample_rule": "1h", "aggregation": "mean", "max_lag_steps": 0,
+            "lag_column": "auto", "merge_strategy": "nearest", "nearest_tolerance": "-1min",
+        }
+        with pytest.raises(ValueError, match="must be greater than zero"):
+            align_and_merge_datasets(
+                frame, frame.rename(columns={"pm25": "pm25_raw"}), "timestamp", "pm25",
+                "sensor", "reference", config,
+            )
+
+    def test_predictive_pipeline_rejects_full_dataset_lag_detection(self, _base_config):
+        config = deepcopy(_base_config)
+        config["alignment"]["max_lag_steps"] = 2
+        timestamps = pd.date_range("2025-01-01", periods=10, freq="h")
+        reference = pd.DataFrame({"timestamp": timestamps, "pm25": np.arange(10, dtype=float)})
+        sensor = pd.DataFrame({"timestamp": timestamps, "pm25_raw": np.arange(10, dtype=float)})
+
+        with pytest.raises(ValueError, match="can use validation observations"):
+            run_alignment_stage(reference, sensor, config)
+
+    def test_retrospective_alignment_detects_a_synthetic_two_step_lag(self, _base_config):
+        config = deepcopy(_base_config)
+        config["alignment"]["resample_rule"] = "1h"
+        config["alignment"]["max_lag_steps"] = 4
+        config["training"]["evaluation_mode"] = "retrospective"
+        timestamps = pd.date_range("2025-01-01", periods=200, freq="h")
+        rng = np.random.default_rng(17)
+        reference_values = rng.normal(size=len(timestamps))
+        sensor_values = np.r_[rng.normal(size=2), reference_values[:-2]]
+        reference = pd.DataFrame({"timestamp": timestamps, "pm25": reference_values})
+        sensor = pd.DataFrame({"timestamp": timestamps, "pm25_raw": sensor_values})
+
+        outputs = run_alignment_stage(reference, sensor, config)
+
+        assert outputs["alignment_metadata"]["lag_steps"] == -2
 
 
 class TestValidation:

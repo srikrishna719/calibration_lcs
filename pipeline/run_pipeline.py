@@ -37,7 +37,7 @@ from modules.leakage import (
     find_target_encoding_columns,
 )
 from modules.normalization import get_normalization_summary, normalize_dataset
-from modules.preprocessing import preprocess_dataset
+from modules.preprocessing import preprocess_dataset, validate_missing_strategy_for_validation
 
 
 # -----------------------------------------------------------------------
@@ -116,6 +116,13 @@ def run_preprocessing_stage(
     prep_cfg = config["preprocessing"]
     sensor_prep_cfg = dict(prep_cfg.get("sensor", prep_cfg))
     ref_prep_cfg = dict(prep_cfg.get("reference", prep_cfg))
+    evaluation_mode = str(config.get("training", {}).get("evaluation_mode", "predictive"))
+    validate_missing_strategy_for_validation(
+        str(sensor_prep_cfg.get("missing_strategy", "forward_fill")), evaluation_mode
+    )
+    validate_missing_strategy_for_validation(
+        str(ref_prep_cfg.get("missing_strategy", "forward_fill")), evaluation_mode
+    )
 
     # Build a reference-specific config — optionally disable outlier removal
     if "reference" not in prep_cfg and not bool(prep_cfg.get("apply_to_reference", False)):
@@ -126,11 +133,13 @@ def run_preprocessing_stage(
         timestamp_column=ts_col,
         config=ref_prep_cfg,
         exclude_columns=[target_col],
+        preserve_outliers=True,
     )
     sen_clean, sen_summary = preprocess_dataset(
         dataframe=sensor_df,
         timestamp_column=ts_col,
         config=sensor_prep_cfg,
+        preserve_outliers=True,
     )
     return {
         "reference_processed": ref_clean,
@@ -152,6 +161,14 @@ def run_alignment_stage(
     config: Dict[str, Any],
 ) -> Dict[str, Any]:
     """Resample, lag-detect, and merge the two datasets."""
+    max_lag_steps = int(config.get("alignment", {}).get("max_lag_steps", 0))
+    evaluation_mode = str(config.get("training", {}).get("evaluation_mode", "predictive"))
+    if max_lag_steps > 0 and evaluation_mode.strip().lower() != "retrospective":
+        raise ValueError(
+            "Full-dataset cross-correlation lag detection can use validation observations. "
+            "Predictive runs must use alignment.max_lag_steps = 0 until fold-local lag "
+            "estimation is enabled; set training.evaluation_mode to 'retrospective' to opt in."
+        )
     data_cfg = config["data"]
     ts_col = str(data_cfg["timestamp_column"])
     target_col = str(data_cfg["target_column"])
@@ -440,6 +457,14 @@ def run_modeling_stage(
         random_state=int(config.get("app", {}).get("random_state", 42)),
         feature_subset=feature_subset,
         normalization_method=norm_method,
+        outlier_method=str(
+            config.get("preprocessing", {}).get("sensor", config.get("preprocessing", {}))
+            .get("outlier_method", "none")
+        ),
+        outlier_threshold=float(
+            config.get("preprocessing", {}).get("sensor", config.get("preprocessing", {}))
+            .get("outlier_threshold", 1.5)
+        ),
     )
     leaderboard = create_leaderboard(results, config["evaluation"])
     best = select_best_model(results, leaderboard)
@@ -527,6 +552,14 @@ def train_on_prepared_dataset(
         random_state=int(config.get("app", {}).get("random_state", 42)),
         feature_subset=feature_subset,
         normalization_method=normalization_method,
+        outlier_method=str(
+            config.get("preprocessing", {}).get("sensor", config.get("preprocessing", {}))
+            .get("outlier_method", "none")
+        ),
+        outlier_threshold=float(
+            config.get("preprocessing", {}).get("sensor", config.get("preprocessing", {}))
+            .get("outlier_threshold", 1.5)
+        ),
     )
     leaderboard = create_leaderboard(results, config["evaluation"])
     best = select_best_model(results, leaderboard)
