@@ -54,14 +54,15 @@ def render_model_reference_guide() -> None:
                 "use Ridge or Lasso instead.\n"
                 "• Feature scaling is NOT required, but helps compare coefficient magnitudes."
             )
-            st.markdown("**All Hyperparameters:**")
+            st.markdown("**All Settings:**")
             st.markdown(
-                "| Parameter | Default | Exposed in UI | What it does |\n"
-                "|-----------|---------|---------------|--------------|\n"
-                "| `fit_intercept` | `True` | ❌ | Fit β₀ (intercept). Almost always True. |\n"
-                "| `positive` | `False` | ❌ | Force all coefficients ≥ 0. Rarely needed. |\n\n"
-                "> Linear Regression has **no regularisation parameters**. "
-                "If the model overfits or collinear features are a concern, switch to Ridge or Lasso."
+                "| Setting | Default | Exposed in UI | What it does |\n"
+                "|---------|---------|---------------|--------------|\n"
+                "| `training.ols_predictor` | inferred from the target name | ✅ | The one sensor column "
+                "OLS Regression is fitted on. Multiple Linear Regression ignores it. |\n\n"
+                "> Both models are fitted with **statsmodels OLS**, always with an intercept (β₀), and "
+                "have **no hyperparameters** to tune. If the model overfits or collinear features are a "
+                "concern, switch to Ridge or Lasso."
             )
 
         with _mtabs[1]:
