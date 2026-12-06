@@ -65,8 +65,9 @@ config/
 sample_data/
   reference_dataset.csv         — 7-day reference-grade demo dataset (168 rows)
   low_cost_sensor_dataset.csv   — 7-day LCS demo dataset (168 rows)
-docs/versions/
-  v0_plan.md … v5_plan.md       — Detailed implementation plans per version
+docs/
+  development_history.md        — Phases, version record and architecture diagrams
+  versions/v0_plan.md … v5_plan.md — Detailed implementation plans per version
 ```
 
 ## Supported Models
@@ -135,15 +136,23 @@ Steps 10-12 appear in Advanced mode only.
 
 ## Version History
 
-| Version | Date | Theme |
-|---|---|---|
-| v4.0 | 2026-06-13 | UX & Transparency — tooltips, Model Reference Guide, multi-model compare, expanded preprocessing |
-| v3.0 | 2026-05-15 | Power-user features — polynomial expansion, hyperparameter tuning, Bland-Altman, editable README |
-| v2.0 | 2026-04-20 | Research-grade 8-step pipeline, premium dark UI, full feature engineering, Zenodo export |
-| v1.0 | pre-2026-04 | Multi-model basic pipeline, structured stages |
-| v0.0 | pre-2026-04 | Proof-of-concept single-model prototype |
+Development started in April 2026. Each date below is the day the work reached this
+repository.
 
-See [CHANGELOG.md](CHANGELOG.md) for full details.
+| Published | Version | Theme |
+|---|---|---|
+| 2026-12-06 | unversioned | Leakage hardening (fold-local outlier clipping, lag and merge guards), apply calibration to new data, BSD-3-Clause license |
+| 2026-09-06 | unversioned | Scientific correctness: scaling and tuning inside each fold, leakage screens, duplicate-timestamp handling, pytest suite |
+| 2026-08-09 | unversioned | Supervisor review: CaliSenseAQ branding, Basic/Advanced modes, researcher PDF, real 2025 data |
+| 2026-07-11 | unversioned | Light/dark theme toggle |
+| 2026-07-02 | v5.0 | 13-step research workbench: statsmodels OLS, diagnostics, normalization step, downloads, PDF, `project_run.json` |
+| 2026-06-19 | v2.0 – v4.0 | Multi-step guided workflow, EDA, time-aware validation, tuning, tooltips, Model Reference Guide (v3.0 and v4.0 were completed locally on 2026-05-15 and 2026-06-13) |
+| 2026-04-20 | v2.0 foundation | Modular config-driven core with a single-page Streamlit UI |
+| before 2026-04-20 | v0.0, v1.0 | Prototype; no git record |
+
+See [CHANGELOG.md](CHANGELOG.md) for the details, and
+[docs/development_history.md](docs/development_history.md) for the development
+phases and the architecture-evolution diagrams.
 
 ## Notes
 

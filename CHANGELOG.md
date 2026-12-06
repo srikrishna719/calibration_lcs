@@ -4,9 +4,114 @@
 > **Project**: CaliSenseAQ (earlier working name: Air Quality Sensor Calibration Lab)  
 > **Purpose**: Research-grade ML pipeline for calibrating low-cost air quality sensors against reference-grade measurements.
 
+> **About the dates.** Development started in April 2026, and the repository was
+> created on 2026-04-20. Version dates come from the planning documents. Where a
+> version was developed locally and published later, its section gives both dates,
+> with the commit that published it.
+>
+> Work after v5.0.1 does not have version numbers yet, so it is listed by
+> publication date.
+>
+> [`docs/development_history.md`](docs/development_history.md) has the full
+> record: phases, architecture diagrams and the evidence for each date.
+
 ---
 
-## v5.0 — Research-Oriented Calibration Workbench *(2026-06-19 → 2026-07-02)*
+## 2026-12-06 — Leakage hardening and open-source readiness *(unversioned)*
+
+Commits `7a64196` … `01b0331`.
+
+### Fixed — leakage
+- **Negative lag steps** are rejected, both in config validation and inside
+  `create_lag_features`.
+- **Nearest-merge alignment** requires a positive `nearest_tolerance`.
+- **Full-dataset cross-correlation lag detection** runs only when
+  `training.evaluation_mode: retrospective` is set.
+- **Outliers** are flagged rather than dropped up front, and are clipped per fold by
+  `FoldOutlierClipper` (`modules/model_preprocessing.py`).
+- **The default imputation** changed from linear interpolation to forward-fill.
+
+### Added
+- `modules/apply_calibration.py`, with a UI step to apply a trained model to new
+  sensor data.
+- `xlrd`, so that legacy `.xls` uploads work.
+- The BSD-3-Clause `LICENSE`.
+- The AI-assistant context files (`AGENTS.md`, `LLM_CONTEXT.md`).
+
+### Changed
+- The supervisor review record moved to `docs/review/2026-07-supervisor-review/`.
+- Local Claude Code settings are no longer tracked.
+- The CaliSenseAQ name is used in every document.
+
+---
+
+## 2026-09-06 — Scientific correctness and test suite *(unversioned)*
+
+Commits `d6f283e` … `b710860`. Most of the work was done on the
+`fix/calibration-correctness` branch and merged in `0e345f2`. Each commit message
+records the measured impact of its defect.
+
+### Fixed
+- **Scaling** now happens inside the model `Pipeline`, so the exported `model.pkl`
+  applies to raw readings (`7c2ea4d`).
+- **Hyperparameter search** is nested inside each validation fold (`e14f40c`).
+- **Leaking predictors are excluded by default.** This covers reference-instrument
+  channels (`d5e8dca`) and derived columns that encode the target or a reference
+  channel (`a3cabd1`, `eadd8a5`).
+- **Repeated timestamps** are resolved explicitly; rows are no longer dropped
+  silently (`50585c6`).
+- **Workflow crashes** in feature selection, resampling with text columns, and
+  diagnostics (`d6f283e`).
+- **MAPE** excludes reference values below 1 µg/m³. **Outlier removal** is reported
+  per column. **Uploaded configs are validated** (`41142df`, `3268e84`).
+- **Smaller fixes:**
+  - the time-feature scaling preview (`ea3ead2`);
+  - the icon font (`34bfef6`);
+  - upload rewind (`bf3603b`).
+
+### Added
+- **A pytest suite** of 142 tests that replaces the smoke script, with `slow` and
+  `realdata` markers (`5a27599`).
+- **A warning** when never-repeating time features are validated by K-Fold
+  (`fe508f4`).
+- **Excel upload** (`bf3603b`).
+- **Chart controls:** legend position (`bf309f3`) and axis units on every chart
+  (`b710860`).
+
+### Removed
+- Drift analysis (`0da1ece`).
+- The Bland-Altman plot (`f515714`).
+
+### Changed
+- `ui/theme.py` and `ui/model_guide.py` were extracted from `ui/app.py` (`8d58a81`).
+- Chart and table downloads are generated only when clicked (`38b503d`).
+- `streamlit` is pinned to 1.56 (`8b62a88`).
+
+---
+
+## 2026-08-09 — Supervisor review, branding and real data *(unversioned)*
+
+Commit `8224409`. This round implements the supervisor review of 2026-07-27; see
+`docs/review/2026-07-supervisor-review/`.
+
+- **Branding.** The product was renamed **CaliSenseAQ**.
+- **Basic and Advanced modes** (`ui/workflow.py`). Diagnostics, Residual Analysis and
+  README appear in Advanced mode only.
+- **A reusable demo workflow** (`ui/demo_workflow.py`).
+- **Expanded exports:** a researcher PDF report and Zenodo-style metadata.
+- **Real data.** Scripts build the 2025 co-location dataset (`scripts/`).
+- **A smoke-test script** (`tests/smoke_test.py`).
+
+---
+
+## 2026-07-11 — Theme toggle *(unversioned)*
+
+Commits `1fd8b1a` and `105173c`: a light/dark theme toggle, and a local launch
+configuration.
+
+---
+
+## v5.0 — Research-Oriented Calibration Workbench *(2026-06-19 → 2026-07-02; published 2026-07-02 in `eb22061`)*
 
 **Theme**: Major pipeline restructuring — 13-step research-grade workbench with OLS regression (statsmodels), dedicated normalization/diagnostics steps, chart-level downloads, PDF reports, and full reproducibility via `project_run.json`.
 
@@ -54,7 +159,7 @@
 
 ---
 
-## v4.0 — UX & Transparency Release *(2026-06-13)*
+## v4.0 — UX & Transparency Release *(completed locally 2026-06-13; published 2026-06-19 in `fb9a1e9`, README `2e56262`)*
 
 **Theme**: Scientific transparency, user guidance, and usability — inline help at every widget, full model explanations with formulas, expanded preprocessing options, smarter lag warnings, multi-model comparison, and several UI bug fixes.
 
@@ -86,8 +191,9 @@ All **11 pipeline checks passed** (0 failures):
 
 ---
 
-## v3.0 — Research-Grade Extended Pipeline *(2026-05-15)*
+## v3.0 — Research-Grade Extended Pipeline *(completed locally 2026-05-15; published 2026-06-19 in `fb9a1e9`)*
 
+> The Bland-Altman plot (item 9) was removed on 2026-09-06 (`f515714`).
 
 **Theme**: Power-user features — polynomial feature expansion, hyperparameter tuning, multi-model visual comparisons, Bland-Altman, editable README.
 
@@ -117,9 +223,22 @@ All **11 pipeline checks passed** (0 failures):
 
 ---
 
-## v2.0 — Research-Grade 8-Step Pipeline *(2026-04-20)*
+## v2.0 — Research-Grade 8-Step Pipeline *(started 2026-04-20; published in full 2026-06-19 in `fb9a1e9`)*
 
 **Theme**: Full ML pipeline transformation — scientifically rigorous, reproducible, premium UI.
+
+> **Provenance.** The first push, on 2026-04-20 (`77613d3`), contained only the
+> foundation of v2.0:
+>
+> - the modular `modules/`, `models/`, `evaluation/` and `pipeline/` packages;
+> - `config/default.yaml`;
+> - cross-correlation lag detection;
+> - a model registry;
+> - a single-page Streamlit UI.
+>
+> The multi-step workflow, EDA, drift analysis and `TimeSeriesSplit` described
+> below were first published on 2026-06-19. Drift analysis was later removed, on
+> 2026-09-06 (`0da1ece`).
 
 ### New Features
 - **8-step Streamlit workflow** (Upload → Preprocessing → Alignment → EDA → Modelling → Results → Post-Analysis → Export)
@@ -162,7 +281,7 @@ ui/
 
 ---
 
-## v1.0 — Multi-Model Basic Pipeline *(pre-2026-04-20)*
+## v1.0 — Multi-Model Basic Pipeline *(April 2026, before the repository existed; no git record)*
 
 **Theme**: Added multiple model support and structured pipeline stages over v0.
 
@@ -177,7 +296,7 @@ ui/
 
 ---
 
-## v0.0 — Original Prototype *(pre-2026-04-20)*
+## v0.0 — Original Prototype *(April 2026, before the repository existed; no git record)*
 
 **Theme**: Proof-of-concept single-model calibration app.
 
