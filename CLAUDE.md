@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Air Quality Sensor Calibration Lab — a research-grade Streamlit application that calibrates
+CaliSenseAQ — a research-grade Streamlit application that calibrates
 low-cost sensor (LCS) measurements against reference-grade data using a reproducible,
 config-driven ML pipeline. Pure Python; no compiled components.
 

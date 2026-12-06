@@ -1,7 +1,7 @@
-# Calibration Lab — Version Changelog
+# CaliSenseAQ — Version Changelog
 
-> **Repository**: `d:\calibration_app`  
-> **Project**: Air Quality Sensor Calibration Lab  
+> **Repository**: https://github.com/srikrishna719/calibration_lcs  
+> **Project**: CaliSenseAQ (earlier working name: Air Quality Sensor Calibration Lab)  
 > **Purpose**: Research-grade ML pipeline for calibrating low-cost air quality sensors against reference-grade measurements.
 
 ---

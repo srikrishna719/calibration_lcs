@@ -1,4 +1,4 @@
-# Commands Reference — Air Quality Sensor Calibration Lab
+# Commands Reference — CaliSenseAQ
 
 Quick reference for all commands used to set up, run, and maintain the project.
 
