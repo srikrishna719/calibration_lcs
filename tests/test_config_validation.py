@@ -86,6 +86,27 @@ class TestRejection:
         with pytest.raises(ConfigError, match="selected_models"):
             validate_config({"training": {"selected_models": []}})
 
+    def test_an_unknown_model_name_is_rejected_with_the_options(self):
+        with pytest.raises(ConfigError, match=r"\['ridgee'\].*random_forest"):
+            validate_config({"training": {"selected_models": ["ridge", "ridgee"]}})
+
+    def test_xgboost_is_a_known_name_even_when_not_installed(self):
+        config = validate_config({"training": {"selected_models": ["ridge", "xgboost"]}})
+        assert config["training"]["selected_models"] == ["ridge", "xgboost"]
+
+    def test_training_refuses_an_unknown_model_name(self):
+        from calisenseaq.models.model_registry import get_selected_models
+
+        with pytest.raises(ValueError, match="Unknown model name"):
+            get_selected_models({"selected_models": ["ridge", "svm"]})
+
+    def test_training_still_skips_xgboost_when_it_is_not_installed(self, monkeypatch):
+        from calisenseaq.models import model_registry
+
+        monkeypatch.setattr(model_registry, "XGBRegressor", None)
+        models = model_registry.get_selected_models({"selected_models": ["ridge", "xgboost"]})
+        assert list(models) == ["ridge"]
+
     def test_an_unknown_validation_method_is_rejected_with_the_options(self):
         with pytest.raises(ConfigError, match="TimeSeriesSplit, K-Fold or Holdout"):
             validate_config({"training": {"validation_method": "bootstrap"}})

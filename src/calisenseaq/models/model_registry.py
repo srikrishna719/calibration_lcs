@@ -7,7 +7,7 @@ Ridge, Lasso, Random Forest, and XGBoost.
 
 from __future__ import annotations
 
-from typing import Dict, List
+from typing import Dict, Iterable, List
 
 from sklearn.base import RegressorMixin
 from sklearn.ensemble import RandomForestRegressor
@@ -104,15 +104,39 @@ def build_model_registry(random_state: int = 42) -> Dict[str, RegressorMixin]:
     return registry
 
 
+def unknown_model_names(names: Iterable[object]) -> List[str]:
+    """Return the names that are not supported models, in their given order.
+
+    XGBoost counts as known even when the package is not installed: it is a
+    supported model that this environment cannot train, not a typo.
+    """
+    return [str(name) for name in names if str(name) not in MODEL_DISPLAY_NAMES]
+
+
+def unknown_model_message(unknown: List[str]) -> str:
+    return (
+        f"Unknown model name(s) {unknown}. Supported models: "
+        f"{', '.join(MODEL_DISPLAY_NAMES)}."
+    )
+
+
 def get_selected_models(config: Dict[str, object], random_state: int = 42) -> Dict[str, RegressorMixin]:
-    """Return configured models with parameter overrides applied."""
+    """Return configured models with parameter overrides applied.
+
+    An unknown name raises rather than being skipped, so a typo cannot quietly
+    drop a model from the comparison. A supported model whose package is not
+    installed (XGBoost) is still skipped.
+    """
     registry = build_model_registry(random_state=random_state)
     selected_names = [str(name) for name in config.get("selected_models", registry.keys())]
+    unknown = unknown_model_names(selected_names)
+    if unknown:
+        raise ValueError(unknown_model_message(unknown))
     model_params = config.get("model_params", {})
     selected_models: Dict[str, RegressorMixin] = {}
 
     for name in selected_names:
-        if name not in registry:
+        if name not in registry:  # supported, but its package is not installed
             continue
         model = registry[name]
         params = model_params.get(name, {})

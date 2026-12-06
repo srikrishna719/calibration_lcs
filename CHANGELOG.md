@@ -37,6 +37,11 @@
   JSON files add a `software_environment` block with the Python version and the
   versions of numpy, pandas, scikit-learn, scipy, statsmodels, xgboost and
   streamlit.
+- **An unknown model name is an error, not a silent skip.** A typo in
+  `training.selected_models` (say `ridgee`) used to drop that model from the
+  comparison without a word. Config validation and training now stop with a
+  message listing the supported names. XGBoost is still skipped quietly when
+  the package is not installed, because it is a supported model, not a typo.
 
 ---
 

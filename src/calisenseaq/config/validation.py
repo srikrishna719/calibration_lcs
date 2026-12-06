@@ -20,6 +20,8 @@ from typing import Any, Dict, List, Mapping, Tuple
 
 import pandas as pd
 
+from calisenseaq.models.model_registry import unknown_model_message, unknown_model_names
+
 try:
     import yaml
 except ImportError:  # pragma: no cover
@@ -182,6 +184,9 @@ def validate_config(config: Any, source: str = "configuration") -> Dict[str, Any
             "training.selected_models must be a non-empty list of model names, "
             f"got {selected!r}."
         )
+    unknown = unknown_model_names(selected)
+    if unknown:
+        raise ConfigError(f"training.selected_models: {unknown_model_message(unknown)}")
 
     ols_predictor = training.get("ols_predictor")
     if ols_predictor is not None and (
