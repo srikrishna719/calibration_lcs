@@ -167,3 +167,7 @@ See [CHANGELOG.md](CHANGELOG.md) for full details.
 - All exports include provenance metadata for reproducibility.
 - The UI provides full control over every pipeline parameter at each step.
 - Lag feature count is validated against dataset size to prevent data leakage warnings.
+
+## License
+
+CaliSenseAQ is released under the BSD 3-Clause License. See [LICENSE](LICENSE).
