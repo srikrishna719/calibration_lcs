@@ -17,6 +17,44 @@
 
 ---
 
+## v7.0 — Installable package, CI and a distinct OLS model *(2026-12-06)*
+
+Commits `ccb49a0` onward. The major version changes because every import path
+changed.
+
+### Changed — breaking
+- **The code is the installable `calisenseaq` package** under `src/` (`ccb49a0`).
+  Imports change from `modules.…` to `calisenseaq.modules.…`. Install with
+  `pip install -e .`; `pyproject.toml` declares the dependencies, the optional
+  `xgboost` and `test` extras, and packages the default config and sample data.
+- **OLS Regression is fitted on one sensor column** (`5a44d5e`), the classic
+  calibration line, while Multiple Linear Regression uses every selected
+  predictor. They previously fitted the same model and returned identical
+  results. The column comes from `training.ols_predictor`, or is inferred from
+  the target name (`sensor_pm25_raw` for the sample data), and can be chosen on
+  the Modelling step.
+
+### Added
+- `streamlit_app.py` as the entry point (`1315e82`). `ui/app.py` remains as a
+  small shim, because the hosted Streamlit Cloud app is configured with that file.
+- GitHub Actions CI: the quick suite on Linux, Windows and macOS with Python
+  3.10–3.13, plus the full suite (`ae54357`).
+- `CONTRIBUTING.md` and a Code of Conduct (Contributor Covenant 2.1) (`8ce85f0`).
+
+### Fixed
+- The theme toggle no longer uses Streamlit's deprecated `components.html`
+  (`68c2279`), and keeps Streamlit's own theme in sync on Streamlit Cloud
+  (`14c4821`).
+- The sidebar shows the real package version instead of a fixed "v5.0" (`68c2279`).
+- README and context-file statements that no longer matched the code (`d0fbfeb`).
+
+### Removed
+- An empty notebook inside the package (`68c2279`).
+- The AI-assistant context files are no longer published (`7dcd360`); they remain
+  in the git history.
+
+---
+
 ## v6.1 — Leakage hardening and open-source readiness *(2026-12-06)*
 
 Commits from `7a64196` onward.

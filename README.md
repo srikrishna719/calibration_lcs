@@ -162,6 +162,7 @@ repository.
 
 | Published | Version | Theme |
 |---|---|---|
+| 2026-12-06 | v7.0 | Installable `calisenseaq` package, CI on three OSes, contributor guide, OLS Regression as the one-predictor calibration line |
 | 2026-12-06 | v6.1 | Leakage hardening (fold-local outlier clipping, lag and merge guards), apply calibration to new data, BSD-3-Clause license |
 | 2026-09-06 | v6.0 | Scientific correctness: scaling and tuning inside each fold, leakage screens, duplicate-timestamp handling, pytest suite |
 | 2026-08-09 | v5.2 | Supervisor review: CaliSenseAQ branding, Basic/Advanced modes, researcher PDF, real 2025 data |

@@ -6,4 +6,4 @@ on top of them.
 """
 
 # "+dev" marks code after the v6.1 tag that has not been released yet.
-__version__ = "6.1.0+dev"
+__version__ = "7.0.0"
