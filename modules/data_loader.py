@@ -118,7 +118,8 @@ def list_excel_sheets(source: DataSource) -> List[str]:
             return [str(name) for name in workbook.sheet_names]
     except ImportError as exc:
         raise ImportError(
-            "Reading Excel files needs the openpyxl package: pip install openpyxl"
+            "Reading Excel files needs openpyxl (.xlsx) and xlrd (.xls): "
+            "pip install openpyxl xlrd"
         ) from exc
     finally:
         _rewind(source)
@@ -148,7 +149,8 @@ def read_tabular(source: DataSource, sheet_name: Optional[str] = None) -> pd.Dat
             frame = pd.read_excel(source, sheet_name=sheet_name or 0)
         except ImportError as exc:
             raise ImportError(
-                "Reading Excel files needs the openpyxl package: pip install openpyxl"
+                "Reading Excel files needs openpyxl (.xlsx) and xlrd (.xls): "
+                "pip install openpyxl xlrd"
             ) from exc
         if isinstance(frame, dict):  # pragma: no cover - only when sheet_name is None-like
             frame = next(iter(frame.values()))
