@@ -425,5 +425,6 @@ places git shows publication dates that differ from them.
 - **Tested on real data.** The `realdata` tests cover the messy properties of the
   2025 co-location export.
 - **AI assistance.** Development used AI coding assistants, including Claude Code
-  and Codex. Their context files (`CLAUDE.md`, `AGENTS.md`, `LLM_CONTEXT.md`) are
-  committed. The full disclosure will be in the JOSS paper.
+  and Codex. Their context files (`CLAUDE.md`, `AGENTS.md`, `LLM_CONTEXT.md`) were
+  committed in v6.1 and are no longer tracked from v7.0; they remain in the git
+  history. The full disclosure will be in the JOSS paper.

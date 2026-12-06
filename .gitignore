@@ -17,3 +17,10 @@ dist/
 comments_sreekanth_sir/
 data/
 
+
+# Notes for AI coding assistants; kept locally, not published
+AGENTS.md
+CLAUDE.md
+LLM_CONTEXT.md
+COMMANDS.md
+.claude/
