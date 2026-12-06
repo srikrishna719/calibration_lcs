@@ -41,20 +41,23 @@ is tied to evidence they can check.
 | 2026-04-20 | `938e16d` … `77613d3` (5) | v2.0 baseline | B. Modular core |
 | 2026-06-19 | `fb9a1e9`, `2e56262` | v2.0 – v4.0 | C. Guided research workflow |
 | 2026-07-02 | `eb22061` | v5.0, v5.0.1 | D. Statistical & reproducibility workbench |
-| 2026-07-11 | `1fd8b1a`, `105173c` | (unversioned) | D. (theme follow-up) |
-| 2026-08-09 | `8224409` | (unversioned) | E. Review-driven usability & real data |
-| 2026-09-06 | `d6f283e` … `b710860` (24) | (unversioned) | F. Scientific correctness & testing |
-| 2026-12-06 | `7a64196` … `01b0331` (7) | (unversioned) | G. Leakage hardening & open-source readiness |
+| 2026-07-11 | `1fd8b1a`, `105173c` | v5.1 | D. (theme follow-up) |
+| 2026-08-09 | `8224409` | v5.2 | E. Review-driven usability & real data |
+| 2026-09-06 | `d6f283e` … `b710860` (24) | v6.0 | F. Scientific correctness & testing |
+| 2026-12-06 | `7a64196` onward | v6.1 | G. Leakage hardening & open-source readiness |
+
+Versions v5.1 to v6.1 were numbered on 2026-12-06, after the work was published.
+The version plans and the changelog had stopped at v5.0.1.
 
 ```mermaid
 flowchart LR
     A["A · Prototype<br/>pre-2026-04-20<br/>v0.0 → v1.0"]
     B["B · Modular core<br/>2026-04-20<br/>first public code"]
     C["C · Guided research workflow<br/>2026-06-19<br/>v2.0 → v4.0"]
-    D["D · Statistical workbench<br/>2026-07-02 / 07-11<br/>v5.0"]
-    E["E · Review-driven usability<br/>2026-08-09<br/>supervisor review 07-27"]
-    F["F · Scientific correctness<br/>2026-09-06<br/>pytest suite"]
-    G["G · Leakage hardening &<br/>open-source readiness<br/>2026-12-06"]
+    D["D · Statistical workbench<br/>2026-07-02 / 07-11<br/>v5.0 → v5.1"]
+    E["E · Review-driven usability<br/>2026-08-09<br/>v5.2"]
+    F["F · Scientific correctness<br/>2026-09-06<br/>v6.0"]
+    G["G · Leakage hardening &<br/>open-source readiness<br/>2026-12-06 · v6.1"]
     A --> B --> C --> D --> E --> F --> G
 ```
 
@@ -151,7 +154,7 @@ document, built, and checked with a smoke test before the next began:
 All three were developed locally and published together on 2026-06-19. `2e56262`
 updated the README to v4.0 the same day.
 
-### Phase D — Statistical and reproducibility workbench (pushed 2026-07-02 and 07-11; v5.0)
+### Phase D — Statistical and reproducibility workbench (pushed 2026-07-02 and 07-11; v5.0, v5.1)
 
 **Goal.** Make the tool suitable for statistical reporting as well as prediction.
 
@@ -180,7 +183,7 @@ launch configuration.
 it. Interpretability (coefficients, significance, diagnostics) and provenance were
 put on the same footing as accuracy.
 
-### Phase E — Review-driven usability and real data (pushed 2026-08-09)
+### Phase E — Review-driven usability and real data (pushed 2026-08-09; v5.2)
 
 **Trigger.** On 2026-07-27 the supervisor reviewed the app and returned handwritten
 comments. The transcription, the decisions taken and the implementation checklist are
@@ -203,7 +206,7 @@ in [`docs/review/2026-07-supervisor-review/`](review/2026-07-supervisor-review/)
 decision and a checklist item. The app was also tested on real co-location data for
 the first time, not only the synthetic sample.
 
-### Phase F — Scientific correctness and testing (pushed 2026-09-06)
+### Phase F — Scientific correctness and testing (pushed 2026-09-06; v6.0)
 
 **Trigger.** Running on the real 2025 data exposed failures the tidy sample data had
 hidden. A systematic correctness review followed. It was done on the branch
@@ -246,7 +249,7 @@ records the measured consequence.
 in its own commit and guarded by a test. A feature that could not be made
 trustworthy, such as drift analysis, was removed rather than kept.
 
-### Phase G — Leakage hardening and open-source readiness (pushed 2026-12-06)
+### Phase G — Leakage hardening and open-source readiness (pushed 2026-12-06; v6.1)
 
 **What was published:**
 
@@ -404,7 +407,7 @@ places git shows publication dates that differ from them.
 | v2.0 dated 2026-04-20, with the 8-step UI, EDA, drift and TimeSeriesSplit | The 2026-04-20 push (`77613d3`) is a single-page app with a modular core; the 8/9-step workflow, EDA, drift and TimeSeriesSplit first appear in `fb9a1e9` (2026-06-19) | v2.0 was planned from April; the code published on 04-20 is its foundation |
 | v3.0 dated 2026-05-15; v4.0 dated 2026-06-13 | No commits between 2026-04-20 and 2026-06-19 | Developed locally; published together on 2026-06-19 (`fb9a1e9`, `2e56262`) |
 | v5.0 dated 2026-06-19 → 2026-07-02 | `eb22061`, 2026-07-02 | Consistent |
-| The changelog ends at v5.0.1 | Pushes on 07-11, 08-09, 09-06 and 12-06 | Recorded in this document and in the changelog by date |
+| The changelog ended at v5.0.1 | Pushes on 07-11, 08-09, 09-06 and 12-06 | Numbered v5.1, v5.2, v6.0 and v6.1 on 2026-12-06, after publication; recorded in this document and the changelog |
 | Bland-Altman (v3.0) and drift analysis (v2.0) listed as features | Both removed on 2026-09-06 (`f515714`, `0da1ece`) | Removed by design; reasons are in the commit messages |
 | Two author names: "Sri Krishna" and "srikrishna719" | `938e16d`–`0916835` were made in the GitHub web editor | The same person; a `.mailmap` to unify them is planned |
 

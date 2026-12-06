@@ -9,17 +9,17 @@
 > version was developed locally and published later, its section gives both dates,
 > with the commit that published it.
 >
-> Work after v5.0.1 does not have version numbers yet, so it is listed by
-> publication date.
+> v5.1 to v6.1 were numbered on 2026-12-06, after the work was published. Their
+> dates are the dates the work was pushed.
 >
 > [`docs/development_history.md`](docs/development_history.md) has the full
 > record: phases, architecture diagrams and the evidence for each date.
 
 ---
 
-## 2026-12-06 — Leakage hardening and open-source readiness *(unversioned)*
+## v6.1 — Leakage hardening and open-source readiness *(2026-12-06)*
 
-Commits `7a64196` … `01b0331`.
+Commits from `7a64196` onward.
 
 ### Fixed — leakage
 - **Negative lag steps** are rejected, both in config validation and inside
@@ -45,7 +45,7 @@ Commits `7a64196` … `01b0331`.
 
 ---
 
-## 2026-09-06 — Scientific correctness and test suite *(unversioned)*
+## v6.0 — Scientific correctness and test suite *(2026-09-06)*
 
 Commits `d6f283e` … `b710860`. Most of the work was done on the
 `fix/calibration-correctness` branch and merged in `0e345f2`. Each commit message
@@ -89,7 +89,7 @@ records the measured impact of its defect.
 
 ---
 
-## 2026-08-09 — Supervisor review, branding and real data *(unversioned)*
+## v5.2 — Supervisor review, branding and real data *(2026-08-09)*
 
 Commit `8224409`. This round implements the supervisor review of 2026-07-27; see
 `docs/review/2026-07-supervisor-review/`.
@@ -104,7 +104,7 @@ Commit `8224409`. This round implements the supervisor review of 2026-07-27; see
 
 ---
 
-## 2026-07-11 — Theme toggle *(unversioned)*
+## v5.1 — Theme toggle *(2026-07-11)*
 
 Commits `1fd8b1a` and `105173c`: a light/dark theme toggle, and a local launch
 configuration.

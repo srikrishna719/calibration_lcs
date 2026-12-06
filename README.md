@@ -141,10 +141,10 @@ repository.
 
 | Published | Version | Theme |
 |---|---|---|
-| 2026-12-06 | unversioned | Leakage hardening (fold-local outlier clipping, lag and merge guards), apply calibration to new data, BSD-3-Clause license |
-| 2026-09-06 | unversioned | Scientific correctness: scaling and tuning inside each fold, leakage screens, duplicate-timestamp handling, pytest suite |
-| 2026-08-09 | unversioned | Supervisor review: CaliSenseAQ branding, Basic/Advanced modes, researcher PDF, real 2025 data |
-| 2026-07-11 | unversioned | Light/dark theme toggle |
+| 2026-12-06 | v6.1 | Leakage hardening (fold-local outlier clipping, lag and merge guards), apply calibration to new data, BSD-3-Clause license |
+| 2026-09-06 | v6.0 | Scientific correctness: scaling and tuning inside each fold, leakage screens, duplicate-timestamp handling, pytest suite |
+| 2026-08-09 | v5.2 | Supervisor review: CaliSenseAQ branding, Basic/Advanced modes, researcher PDF, real 2025 data |
+| 2026-07-11 | v5.1 | Light/dark theme toggle |
 | 2026-07-02 | v5.0 | 13-step research workbench: statsmodels OLS, diagnostics, normalization step, downloads, PDF, `project_run.json` |
 | 2026-06-19 | v2.0 – v4.0 | Multi-step guided workflow, EDA, time-aware validation, tuning, tooltips, Model Reference Guide (v3.0 and v4.0 were completed locally on 2026-05-15 and 2026-06-13) |
 | 2026-04-20 | v2.0 foundation | Modular config-driven core with a single-page Streamlit UI |
