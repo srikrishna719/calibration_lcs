@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "calisenseaq"
+dynamic = ["version"]
+description = "Calibrate low-cost air quality sensor measurements against reference-grade data with a reproducible, leakage-safe ML pipeline."
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "Sri Krishna" }]
+# Provisional: only 3.12 has been verified so far. The CI matrix decides the
+# real floor, and this line follows it.
+requires-python = ">=3.10"
+keywords = ["air quality", "low-cost sensors", "calibration", "machine learning", "PM2.5"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: BSD License",
+    "Operating System :: OS Independent",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Atmospheric Science",
+    "Framework :: Streamlit",
+]
+# Floors and their reasons are documented in requirements.txt; keep the two in step.
+dependencies = [
+    "pandas>=2.2",
+    "numpy>=1.26",
+    "scikit-learn>=1.2",
+    "plotly>=5.18",
+    "streamlit>=1.56",
+    "openpyxl>=3.1",
+    "xlrd>=2.0.1",
+    "PyYAML>=6.0",
+    "scipy>=1.11",
+    "joblib>=1.3",
+    "statsmodels>=0.14",
+    "kaleido>=0.2",
+    "fpdf2>=2.7",
+]
+
+[project.optional-dependencies]
+xgboost = ["xgboost"]
+test = ["pytest>=8.0"]
+
+[project.urls]
+Homepage = "https://github.com/srikrishna719/calibration_lcs"
+Changelog = "https://github.com/srikrishna719/calibration_lcs/blob/main/CHANGELOG.md"
+
+[tool.setuptools.dynamic]
+version = { attr = "calisenseaq.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"calisenseaq.config" = ["*.yaml"]
+"calisenseaq.sample_data" = ["*.csv"]

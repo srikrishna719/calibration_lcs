@@ -10,10 +10,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from modules.plots import create_scatter_with_fit
-from pipeline.run_pipeline import build_export_bundle, run_full_pipeline
-from ui.demo_workflow import build_sample_demo_state, history_as_dataframe, make_run_history_entry
-from ui.workflow import next_step, normalize_current_step, suggest_column_setup, visible_steps
+from calisenseaq.modules.plots import create_scatter_with_fit
+from calisenseaq.pipeline.run_pipeline import build_export_bundle, run_full_pipeline
+from calisenseaq.ui.demo_workflow import build_sample_demo_state, history_as_dataframe, make_run_history_entry
+from calisenseaq.ui.workflow import next_step, normalize_current_step, suggest_column_setup, visible_steps
 
 TARGET = "reference_pm25"
 

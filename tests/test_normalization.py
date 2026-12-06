@@ -16,7 +16,7 @@ import pytest
 from sklearn.linear_model import Ridge
 from sklearn.pipeline import Pipeline
 
-from models.train import (
+from calisenseaq.models.train import (
     build_estimator,
     final_estimator,
     fitted_scaler,
@@ -24,9 +24,9 @@ from models.train import (
     _clone_model,
     _make_cv_splitter,
 )
-from modules.exporter import build_metadata, export_model_bytes
-from modules.normalization import build_scaler, normalize_dataset
-from pipeline.run_pipeline import run_modeling_stage, train_on_prepared_dataset
+from calisenseaq.modules.exporter import build_metadata, export_model_bytes
+from calisenseaq.modules.normalization import build_scaler, normalize_dataset
+from calisenseaq.pipeline.run_pipeline import run_modeling_stage, train_on_prepared_dataset
 
 TARGET, TIMESTAMP = "reference_pm25", "timestamp"
 MODELS = ["ols_regression", "multiple_linear_regression", "ridge", "lasso", "random_forest", "xgboost"]

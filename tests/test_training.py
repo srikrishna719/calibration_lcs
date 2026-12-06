@@ -16,9 +16,9 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from models.predict import predict_with_model, select_model_features
-from models.train import StatsmodelsOLSRegressor, prepare_training_matrices, train_models
-from pipeline.run_pipeline import train_on_prepared_dataset
+from calisenseaq.models.predict import predict_with_model, select_model_features
+from calisenseaq.models.train import StatsmodelsOLSRegressor, prepare_training_matrices, train_models
+from calisenseaq.pipeline.run_pipeline import train_on_prepared_dataset
 
 TARGET, TIMESTAMP = "reference_pm25", "timestamp"
 SUBSET = ["sensor_pm25_raw", "sensor_humidity"]

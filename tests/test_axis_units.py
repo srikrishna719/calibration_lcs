@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from modules.units import (
+from calisenseaq.modules.units import (
     AXIS_UNITS,
     CUSTOM_UNIT,
     NO_UNIT,
@@ -178,7 +178,7 @@ class TestUnitIndex:
 
     def test_every_suggestion_the_matcher_can_make_is_offered(self):
         """A suggestion outside AXIS_UNITS would silently seed the picker to None."""
-        from modules.units import _SUBSTRING_UNITS, _TOKEN_UNITS
+        from calisenseaq.modules.units import _SUBSTRING_UNITS, _TOKEN_UNITS
 
         suggested = {u for _, u in _SUBSTRING_UNITS} | set(_TOKEN_UNITS.values())
         missing = sorted(u for u in suggested if u not in AXIS_UNITS)

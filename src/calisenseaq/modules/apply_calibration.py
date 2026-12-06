@@ -47,10 +47,10 @@ from typing import Any, Dict, Iterable, List, Sequence
 
 import pandas as pd
 
-from models.predict import predict_with_model
-from modules.data_loader import parse_and_normalize_timestamps
-from modules.feature_engineering import append_time_features, engineer_sensor_features
-from modules.preprocessing import clean_missing_values, get_numeric_columns
+from calisenseaq.models.predict import predict_with_model
+from calisenseaq.modules.data_loader import parse_and_normalize_timestamps
+from calisenseaq.modules.feature_engineering import append_time_features, engineer_sensor_features
+from calisenseaq.modules.preprocessing import clean_missing_values, get_numeric_columns
 
 #: Internal row key, carried through preparation so predictions can be matched
 #: back to the exact uploaded rows that produced them. Deliberately a string:

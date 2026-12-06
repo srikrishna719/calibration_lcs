@@ -11,8 +11,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from evaluation.metrics import bias
-from pipeline.run_pipeline import train_on_prepared_dataset
+from calisenseaq.evaluation.metrics import bias
+from calisenseaq.pipeline.run_pipeline import train_on_prepared_dataset
 
 TARGET, TIMESTAMP = "reference_pm25", "timestamp"
 

@@ -13,8 +13,8 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from modules.eda import create_time_series_figure
-from modules.plots import LEGEND_POSITIONS, apply_legend_layout, create_multi_model_timeseries
+from calisenseaq.modules.eda import create_time_series_figure
+from calisenseaq.modules.plots import LEGEND_POSITIONS, apply_legend_layout, create_multi_model_timeseries
 
 
 @pytest.fixture
@@ -134,7 +134,7 @@ class TestFiguresAcceptLegendSettings:
         assert fig.layout.legend.itemclick is False
 
     def test_multi_model_overlay_honours_position(self, merged, config_factory):
-        from pipeline.run_pipeline import run_modeling_stage
+        from calisenseaq.pipeline.run_pipeline import run_modeling_stage
 
         out = run_modeling_stage(merged, config_factory(["ridge"]))
         fig = create_multi_model_timeseries(
@@ -144,7 +144,7 @@ class TestFiguresAcceptLegendSettings:
         assert fig.layout.legend.itemclick is False
 
     def test_multi_model_overlay_can_hide_the_legend(self, merged, config_factory):
-        from pipeline.run_pipeline import run_modeling_stage
+        from calisenseaq.pipeline.run_pipeline import run_modeling_stage
 
         out = run_modeling_stage(merged, config_factory(["ridge"]))
         fig = create_multi_model_timeseries(out["training_results"], legend_position="hidden")

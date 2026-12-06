@@ -16,7 +16,7 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 import pandas as pd
 
-from modules.diagnostics import COEFFICIENT_TABLE_COLUMNS
+from calisenseaq.modules.diagnostics import COEFFICIENT_TABLE_COLUMNS
 
 try:
     import yaml

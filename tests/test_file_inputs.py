@@ -15,7 +15,7 @@ import io
 import pandas as pd
 import pytest
 
-from modules.data_loader import (
+from calisenseaq.modules.data_loader import (
     EXCEL_SUFFIXES,
     is_excel_source,
     list_excel_sheets,

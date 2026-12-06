@@ -9,9 +9,9 @@ from typing import Any
 
 import pandas as pd
 
-from modules.feature_engineering import append_time_features, engineer_sensor_features
-from modules.normalization import get_normalization_summary, normalize_dataset
-from pipeline.run_pipeline import (
+from calisenseaq.modules.feature_engineering import append_time_features, engineer_sensor_features
+from calisenseaq.modules.normalization import get_normalization_summary, normalize_dataset
+from calisenseaq.pipeline.run_pipeline import (
     load_input_data,
     run_alignment_stage,
     run_eda_stage,

@@ -13,10 +13,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from modules.alignment import non_numeric_columns, resample_timeseries
-from modules.data_loader import load_and_validate_dataset, summarize_duplicate_timestamps
-from models.train import fitted_scaler
-from pipeline.run_pipeline import deployable_feature_subset, train_on_prepared_dataset
+from calisenseaq.modules.alignment import non_numeric_columns, resample_timeseries
+from calisenseaq.modules.data_loader import load_and_validate_dataset, summarize_duplicate_timestamps
+from calisenseaq.models.train import fitted_scaler
+from calisenseaq.pipeline.run_pipeline import deployable_feature_subset, train_on_prepared_dataset
 
 pytestmark = pytest.mark.realdata
 
@@ -173,7 +173,7 @@ class TestModellingOnRealData:
     def test_exported_model_predicts_from_raw_readings(self, device_frame, config_factory):
         import pickle
 
-        from modules.exporter import export_model_bytes
+        from calisenseaq.modules.exporter import export_model_bytes
 
         cfg = config_factory(["ridge"])
         cfg["normalization"]["method"] = "standard"

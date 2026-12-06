@@ -13,14 +13,14 @@ import json
 import pandas as pd
 import pytest
 
-from config.validation import (
+from calisenseaq.config.validation import (
     ConfigError,
     load_config_text,
     parse_config_text,
     unknown_sections,
     validate_config,
 )
-from pipeline.run_pipeline import diagnose_empty_modelling_frame, load_config, run_modeling_stage
+from calisenseaq.pipeline.run_pipeline import diagnose_empty_modelling_frame, load_config, run_modeling_stage
 
 TARGET, TIMESTAMP = "reference_pm25", "timestamp"
 
@@ -45,8 +45,8 @@ class TestDefaulting:
         ):
             assert section in config, section
 
-    def test_the_packaged_default_validates(self, project_root):
-        assert load_config(project_root / "config" / "default.yaml")["data"]["target_column"]
+    def test_the_packaged_default_validates(self, package_root):
+        assert load_config(package_root / "config" / "default.yaml")["data"]["target_column"]
 
 
 class TestRejection:

@@ -6,7 +6,7 @@ from typing import Dict, List
 
 import pandas as pd
 
-from models.train import TrainingResult
+from calisenseaq.models.train import TrainingResult
 
 
 # Columns displayed on the leaderboard, in order.

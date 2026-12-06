@@ -9,7 +9,6 @@ from __future__ import annotations
 import json
 import io
 import re
-import sys
 import traceback
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -41,37 +40,37 @@ def _cfg_to_json(config: Any) -> str:
     return json.dumps(config, cls=_SafeEncoder)
 
 # ---------------------------------------------------------------------------
-# Path setup
+# Paths: data and config ship inside the package; README.md exists only in a
+# source checkout (repo/src/calisenseaq/ui/app.py -> repo/README.md).
 # ---------------------------------------------------------------------------
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
+PACKAGE_ROOT = Path(__file__).resolve().parents[1]
+REPO_README_PATH = PACKAGE_ROOT.parents[1] / "README.md"
 
-from ui.model_guide import render_model_reference_guide
-from ui.theme import build_custom_css
-from ui.demo_workflow import (
+from calisenseaq.ui.model_guide import render_model_reference_guide
+from calisenseaq.ui.theme import build_custom_css
+from calisenseaq.ui.demo_workflow import (
     build_sample_demo_state,
     history_as_dataframe,
     make_run_history_entry,
 )
-from ui.workflow import (
+from calisenseaq.ui.workflow import (
     APP_MODES,
     next_step,
     normalize_current_step,
     suggest_column_setup,
     visible_steps,
 )
-from models.predict import predict_with_model
-from models.model_registry import MODEL_GROUPS, MODEL_DISPLAY_NAMES
-from modules.download_helpers import render_chart_download, render_df_download
-from config.validation import load_config_text
-from evaluation.metrics import MAPE_MIN_DENOMINATOR
-from modules.data_loader import list_excel_sheets, read_tabular, summarize_duplicate_timestamps
-from modules.feature_engineering import dataset_span_days, monotonic_time_features
-from modules.apply_calibration import apply_calibration, calibrated_column_name
-from modules.leakage import find_reference_encoding_columns, find_target_encoding_columns
-from modules.normalization import get_normalization_summary, normalize_dataset
-from modules.units import (
+from calisenseaq.models.predict import predict_with_model
+from calisenseaq.models.model_registry import MODEL_GROUPS, MODEL_DISPLAY_NAMES
+from calisenseaq.modules.download_helpers import render_chart_download, render_df_download
+from calisenseaq.config.validation import load_config_text
+from calisenseaq.evaluation.metrics import MAPE_MIN_DENOMINATOR
+from calisenseaq.modules.data_loader import list_excel_sheets, read_tabular, summarize_duplicate_timestamps
+from calisenseaq.modules.feature_engineering import dataset_span_days, monotonic_time_features
+from calisenseaq.modules.apply_calibration import apply_calibration, calibrated_column_name
+from calisenseaq.modules.leakage import find_reference_encoding_columns, find_target_encoding_columns
+from calisenseaq.modules.normalization import get_normalization_summary, normalize_dataset
+from calisenseaq.modules.units import (
     AXIS_UNITS,
     CUSTOM_UNIT,
     format_axis_label,
@@ -79,8 +78,8 @@ from modules.units import (
     suggest_unit,
     unit_index,
 )
-from modules.diagnostics import COEFFICIENT_TABLE_COLUMNS, compute_vif, shapiro_wilk_test
-from modules.plots import (
+from calisenseaq.modules.diagnostics import COEFFICIENT_TABLE_COLUMNS, compute_vif, shapiro_wilk_test
+from calisenseaq.modules.plots import (
     apply_legend_layout,
     create_multi_model_metrics_bar,
     create_predicted_vs_actual_figure,
@@ -91,7 +90,7 @@ from modules.plots import (
     create_multi_model_timeseries,
     create_scatter_with_fit,
 )
-from pipeline.run_pipeline import (
+from calisenseaq.pipeline.run_pipeline import (
     build_export_bundle,
     load_config,
     load_input_data,
@@ -104,8 +103,8 @@ from pipeline.run_pipeline import (
 # ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------
-DEFAULT_CONFIG_PATH = PROJECT_ROOT / "config" / "default.yaml"
-SAMPLE_DATA_DIR = PROJECT_ROOT / "sample_data"
+DEFAULT_CONFIG_PATH = PACKAGE_ROOT / "config" / "default.yaml"
+SAMPLE_DATA_DIR = PACKAGE_ROOT / "sample_data"
 DEFAULT_REF = SAMPLE_DATA_DIR / "reference_dataset.csv"
 DEFAULT_LCS = SAMPLE_DATA_DIR / "low_cost_sensor_dataset.csv"
 
@@ -1556,7 +1555,7 @@ def render_eda():
         with tabs[0]:
             if numeric_cols:
                 sel_col = st.selectbox("Select column", numeric_cols, key="eda_distcol")
-                from modules.eda import create_distribution_figure
+                from calisenseaq.modules.eda import create_distribution_figure
                 fig = create_distribution_figure(merged, sel_col)
                 title, x_label, y_label = _chart_customization(
                     "eda_dist", f"Distribution of {sel_col}", sel_col, "Count"
@@ -1602,7 +1601,7 @@ def render_eda():
             if not selected_ts_cols:
                 st.warning("Select at least one variable to plot.")
             else:
-                from modules.eda import create_time_series_figure
+                from calisenseaq.modules.eda import create_time_series_figure
                 title, x_label, y_label = _chart_customization(
                     "eda_ts", "Time-Series Overview", "Time", "Value", legend=True
                 )
@@ -1640,7 +1639,7 @@ def render_eda():
                     key="eda_anomaly_threshold",
                     help="Higher values flag fewer rows. 3.0 is a common starting point.",
                 )
-                from modules.eda import create_anomaly_figure, detect_basic_anomalies
+                from calisenseaq.modules.eda import create_anomaly_figure, detect_basic_anomalies
                 anomalies = detect_basic_anomalies(merged, [anomaly_col], threshold=float(threshold))
                 fig_anomaly = create_anomaly_figure(
                     dataframe=merged,
@@ -1952,7 +1951,7 @@ def render_feature_engineering():
     if st.button("\U0001f680 Preview Features", key="preview_features", width='stretch'):
         with st.spinner("Engineering features..."):
             try:
-                from modules.feature_engineering import engineer_sensor_features
+                from calisenseaq.modules.feature_engineering import engineer_sensor_features
                 featured = engineer_sensor_features(
                     dataframe=modelling_df,
                     timestamp_column=ts_col,
@@ -2019,7 +2018,7 @@ def render_normalization():
     if st.button("\U0001f680 Apply Normalization", key="apply_normalization", width='stretch'):
         with st.spinner("Normalizing..."):
             try:
-                from modules.feature_engineering import append_time_features
+                from calisenseaq.modules.feature_engineering import append_time_features
                 time_cfg = config.get("feature_engineering", {})
                 # Build the complete modelling matrix first, time features
                 # included. They are ordinary numeric predictors, so the model's
@@ -3202,7 +3201,7 @@ def render_readme():
     # Initialise content from README file if not already in state
     if st.session_state.readme_content is None:
         try:
-            readme_path = PROJECT_ROOT / "README.md"
+            readme_path = REPO_README_PATH
             base = readme_path.read_text(encoding="utf-8") if readme_path.exists() else _DEFAULT_README
         except Exception:
             base = _DEFAULT_README

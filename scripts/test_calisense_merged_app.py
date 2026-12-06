@@ -4,18 +4,13 @@ from __future__ import annotations
 
 from pathlib import Path
 import json
-import sys
 from typing import Any
 
 import pandas as pd
 
-
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from modules.plots import create_multi_model_metrics_bar, create_scatter_with_fit
-from pipeline.run_pipeline import (
+from calisenseaq.config.validation import DEFAULT_CONFIG_PATH
+from calisenseaq.modules.plots import create_multi_model_metrics_bar, create_scatter_with_fit
+from calisenseaq.pipeline.run_pipeline import (
     load_config,
     load_input_data,
     run_alignment_stage,
@@ -25,6 +20,7 @@ from pipeline.run_pipeline import (
 )
 
 
+ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data" / "processed_2025_trends"
 INPUT_MERGED = DATA_DIR / "CaliSenseAQ_2025_reference_lcs_hourly_merged_recommended.csv"
 OUTPUT_DIR = DATA_DIR / "app_test_results"
@@ -92,7 +88,7 @@ def build_app_inputs() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
 
 
 def build_config() -> dict[str, Any]:
-    config = load_config(ROOT / "config" / "default.yaml")
+    config = load_config(DEFAULT_CONFIG_PATH)
     config["data"]["timestamp_column"] = "timestamp"
     config["data"]["target_column"] = "pm25"
     config["data"]["timezone"] = "UTC"

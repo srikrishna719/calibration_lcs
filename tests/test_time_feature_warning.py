@@ -14,7 +14,7 @@ from unittest import mock
 import pandas as pd
 import pytest
 
-from modules.feature_engineering import (
+from calisenseaq.modules.feature_engineering import (
     ALWAYS_MONOTONIC_TIME_FEATURES,
     SEASONAL_TIME_FEATURES,
     dataset_span_days,
@@ -67,7 +67,7 @@ class TestWarningRendering:
         return frame
 
     def _render(self, frame, method):
-        import ui.app as app
+        import calisenseaq.ui.app as app
 
         with mock.patch.object(app, "st") as fake_st:
             app._render_time_feature_validation_warning(frame, "timestamp", method)

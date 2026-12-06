@@ -15,10 +15,10 @@ import numpy as np
 import pytest
 from sklearn.pipeline import Pipeline
 
-from evaluation.metrics import calculate_regression_metrics
-from models.train import build_estimator, generate_validation_predictions, prepare_training_matrices
-from models.model_registry import build_model_registry
-from pipeline.run_pipeline import (
+from calisenseaq.evaluation.metrics import calculate_regression_metrics
+from calisenseaq.models.train import build_estimator, generate_validation_predictions, prepare_training_matrices
+from calisenseaq.models.model_registry import build_model_registry
+from calisenseaq.pipeline.run_pipeline import (
     deployable_feature_subset,
     run_modeling_stage,
     train_on_prepared_dataset,
@@ -69,7 +69,7 @@ class TestNestedTuning:
 
     def test_nested_predictions_differ_from_the_leaky_procedure(self, merged, tuned_config):
         """The old path tuned once on the first 80%, then scored every fold."""
-        from models.train import tune_hyperparameters
+        from calisenseaq.models.train import tune_hyperparameters
 
         features, target, timestamps = prepare_training_matrices(merged, TARGET, TIMESTAMP)
         split = max(1, int(len(features) * 0.8))
@@ -163,7 +163,7 @@ class TestDeployablePredictors:
 
     def test_demo_workflow_applies_the_same_rule(self, reference_csv, sensor_csv, config_factory):
         import pandas as pd
-        from ui.demo_workflow import build_sample_demo_state
+        from calisenseaq.ui.demo_workflow import build_sample_demo_state
 
         state = build_sample_demo_state(
             pd.read_csv(reference_csv), pd.read_csv(sensor_csv), config_factory(["ridge"])

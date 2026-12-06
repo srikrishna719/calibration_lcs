@@ -14,19 +14,19 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from modules.diagnostics import (
+from calisenseaq.modules.diagnostics import (
     COEFFICIENT_TABLE_COLUMNS,
     compute_coefficient_table,
     compute_vif,
     shapiro_wilk_test,
 )
-from modules.exporter import (
+from calisenseaq.modules.exporter import (
     export_config_yaml_bytes,
     export_metadata_json_bytes,
     export_research_report_pdf,
     export_model_summary_report_pdf,
 )
-from pipeline.run_pipeline import build_export_bundle, train_on_prepared_dataset
+from calisenseaq.pipeline.run_pipeline import build_export_bundle, train_on_prepared_dataset
 
 TARGET, TIMESTAMP = "reference_pm25", "timestamp"
 
@@ -57,7 +57,7 @@ class TestCoefficientTable:
             assert table[column].notna().all(), column
 
     def test_ui_formatter_rounds_the_statistics_columns(self, ols_result):
-        from ui.app import _format_coefficient_table
+        from calisenseaq.ui.app import _format_coefficient_table
 
         _, result = ols_result
         formatted = _format_coefficient_table(result.coefficient_table)
@@ -65,7 +65,7 @@ class TestCoefficientTable:
         assert formatted["p-value"].map(lambda v: isinstance(v, str)).all()
 
     def test_empty_placeholder_advertises_the_real_column_names(self):
-        from ui.app import _format_coefficient_table
+        from calisenseaq.ui.app import _format_coefficient_table
 
         assert list(_format_coefficient_table(None).columns) == COEFFICIENT_TABLE_COLUMNS
 

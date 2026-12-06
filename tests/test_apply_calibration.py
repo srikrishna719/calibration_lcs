@@ -11,8 +11,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from models.train import fitted_scaler
-from modules.apply_calibration import (
+from calisenseaq.models.train import fitted_scaler
+from calisenseaq.modules.apply_calibration import (
     ROW_ID,
     apply_calibration,
     apply_sensor_prefix,
@@ -20,7 +20,7 @@ from modules.apply_calibration import (
     describe_missing_features,
     prepare_inference_frame,
 )
-from pipeline.run_pipeline import run_modeling_stage
+from calisenseaq.pipeline.run_pipeline import run_modeling_stage
 
 TARGET, TIMESTAMP = "reference_pm25", "timestamp"
 

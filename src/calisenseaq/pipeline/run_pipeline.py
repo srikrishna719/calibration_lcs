@@ -11,14 +11,14 @@ from typing import Any, Dict, List, Optional
 
 import pandas as pd
 
-from config.validation import load_config as _load_validated_config
-from evaluation.comparator import create_leaderboard, select_best_model
-from models.predict import predict_with_model
-from models.train import fitted_scaler, train_models
-from modules.alignment import align_and_merge_datasets
-from modules.data_loader import load_and_validate_dataset
-from modules.eda import generate_eda_outputs
-from modules.exporter import (
+from calisenseaq.config.validation import load_config as _load_validated_config
+from calisenseaq.evaluation.comparator import create_leaderboard, select_best_model
+from calisenseaq.models.predict import predict_with_model
+from calisenseaq.models.train import fitted_scaler, train_models
+from calisenseaq.modules.alignment import align_and_merge_datasets
+from calisenseaq.modules.data_loader import load_and_validate_dataset
+from calisenseaq.modules.eda import generate_eda_outputs
+from calisenseaq.modules.exporter import (
     export_config_json_bytes,
     export_config_yaml_bytes,
     export_dataframe_csv_bytes,
@@ -30,14 +30,14 @@ from modules.exporter import (
     export_model_summary_report_pdf,
     export_project_run_json_bytes,
 )
-from modules.feature_engineering import append_time_features, engineer_sensor_features
-from modules.leakage import (
+from calisenseaq.modules.feature_engineering import append_time_features, engineer_sensor_features
+from calisenseaq.modules.leakage import (
     LeakageReport,
     find_reference_encoding_columns,
     find_target_encoding_columns,
 )
-from modules.normalization import get_normalization_summary, normalize_dataset
-from modules.preprocessing import preprocess_dataset, validate_missing_strategy_for_validation
+from calisenseaq.modules.normalization import get_normalization_summary, normalize_dataset
+from calisenseaq.modules.preprocessing import preprocess_dataset, validate_missing_strategy_for_validation
 
 
 # -----------------------------------------------------------------------

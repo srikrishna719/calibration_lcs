@@ -13,7 +13,7 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 
-from modules.plots import apply_legend_layout
+from calisenseaq.modules.plots import apply_legend_layout
 
 
 # ---------------------------------------------------------------------------

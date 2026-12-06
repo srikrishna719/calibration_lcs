@@ -8,23 +8,24 @@ from __future__ import annotations
 
 from copy import deepcopy
 from pathlib import Path
-import sys
 
 import pandas as pd
 import pytest
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
-
-from pipeline.run_pipeline import (  # noqa: E402
+import calisenseaq
+from calisenseaq.pipeline.run_pipeline import (
     load_config,
     load_input_data,
     run_alignment_stage,
     run_preprocessing_stage,
 )
 
-SAMPLE_DIR = PROJECT_ROOT / "sample_data"
+# The suite imports the installed package (``pip install -e .``), so the sample
+# data and default config come from the package; only the gitignored real data
+# lives at the repository root.
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PACKAGE_ROOT = Path(calisenseaq.__file__).resolve().parent
+SAMPLE_DIR = PACKAGE_ROOT / "sample_data"
 REAL_DATA_DIR = PROJECT_ROOT / "data" / "processed_2025_trends"
 REAL_MERGED_CSV = REAL_DATA_DIR / "CaliSenseAQ_2025_reference_lcs_hourly_merged.csv"
 
@@ -33,13 +34,13 @@ TIMESTAMP = "timestamp"
 
 
 @pytest.fixture(scope="session")
-def project_root() -> Path:
-    return PROJECT_ROOT
+def package_root() -> Path:
+    return PACKAGE_ROOT
 
 
 @pytest.fixture(scope="session")
 def _base_config() -> dict:
-    return load_config(PROJECT_ROOT / "config" / "default.yaml")
+    return load_config(PACKAGE_ROOT / "config" / "default.yaml")
 
 
 @pytest.fixture

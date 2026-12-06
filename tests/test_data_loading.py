@@ -12,17 +12,17 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from modules.alignment import (
+from calisenseaq.modules.alignment import (
     align_and_merge_datasets,
     non_numeric_columns,
     resample_timeseries,
 )
-from modules.data_loader import (
+from calisenseaq.modules.data_loader import (
     load_and_validate_dataset,
     summarize_duplicate_timestamps,
     validate_dataset,
 )
-from pipeline.run_pipeline import run_alignment_stage, run_preprocessing_stage, load_input_data
+from calisenseaq.pipeline.run_pipeline import run_alignment_stage, run_preprocessing_stage, load_input_data
 
 
 def _frame(**extra) -> pd.DataFrame:

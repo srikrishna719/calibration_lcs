@@ -11,13 +11,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from modules.leakage import (
+from calisenseaq.modules.leakage import (
     DEFAULT_R2_THRESHOLD,
     drop_target_encoding_columns,
     find_reference_encoding_columns,
     find_target_encoding_columns,
 )
-from pipeline.run_pipeline import run_modeling_stage, screen_leaking_columns
+from calisenseaq.pipeline.run_pipeline import run_modeling_stage, screen_leaking_columns
 
 TARGET, TIMESTAMP = "reference_pm25", "timestamp"
 

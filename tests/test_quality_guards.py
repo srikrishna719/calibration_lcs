@@ -14,18 +14,18 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from config.validation import validate_config
-from evaluation.metrics import (
+from calisenseaq.config.validation import validate_config
+from calisenseaq.evaluation.metrics import (
     MAPE_MIN_DENOMINATOR,
     calculate_regression_metrics,
     fit_slope_intercept,
     mape_excluded_fraction,
     mean_absolute_percentage_error,
 )
-from modules.exporter import _pdf_safe_text
-from modules.feature_engineering import select_feature_columns
-from modules.preprocessing import preprocess_dataset
-from pipeline.run_pipeline import run_preprocessing_stage
+from calisenseaq.modules.exporter import _pdf_safe_text
+from calisenseaq.modules.feature_engineering import select_feature_columns
+from calisenseaq.modules.preprocessing import preprocess_dataset
+from calisenseaq.pipeline.run_pipeline import run_preprocessing_stage
 
 
 class TestMape:
@@ -185,7 +185,7 @@ class TestConfigConsolidation:
         assert config["training"]["validation_method"] == "kfold"
 
     def test_the_packaged_default_no_longer_duplicates_them(self):
-        from config.validation import load_default_config
+        from calisenseaq.config.validation import load_default_config
 
         raw = load_default_config()
         assert "validation" not in raw
@@ -246,7 +246,7 @@ class TestOutlierBreakdownRendering:
 
     @staticmethod
     def _summary(**overrides):
-        from modules.preprocessing import PreprocessingSummary
+        from calisenseaq.modules.preprocessing import PreprocessingSummary
 
         defaults = dict(
             original_rows=1000, cleaned_rows=900, rows_removed_as_outliers=100,
@@ -259,7 +259,7 @@ class TestOutlierBreakdownRendering:
 
     def test_it_renders_and_explains_the_union(self):
         from unittest import mock
-        import ui.app as app
+        import calisenseaq.ui.app as app
 
         with mock.patch.object(app, "st") as fake_st:
             fake_st.expander.return_value.__enter__ = mock.Mock(return_value=None)
@@ -275,7 +275,7 @@ class TestOutlierBreakdownRendering:
 
     def test_it_stays_silent_when_nothing_was_removed(self):
         from unittest import mock
-        import ui.app as app
+        import calisenseaq.ui.app as app
 
         with mock.patch.object(app, "st") as fake_st:
             app._render_outlier_breakdown(
@@ -285,7 +285,7 @@ class TestOutlierBreakdownRendering:
 
     def test_a_single_screened_column_needs_no_explanation(self):
         from unittest import mock
-        import ui.app as app
+        import calisenseaq.ui.app as app
 
         with mock.patch.object(app, "st") as fake_st:
             fake_st.expander.return_value.__enter__ = mock.Mock(return_value=None)

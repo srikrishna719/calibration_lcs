@@ -16,11 +16,11 @@ from sklearn.base import BaseEstimator, RegressorMixin, clone
 from sklearn.model_selection import KFold, RandomizedSearchCV, TimeSeriesSplit
 from sklearn.pipeline import Pipeline
 
-from evaluation.metrics import calculate_regression_metrics
-from models.model_registry import get_selected_models
-from modules.diagnostics import compute_coefficient_table
-from modules.model_preprocessing import FoldOutlierClipper
-from modules.normalization import build_scaler
+from calisenseaq.evaluation.metrics import calculate_regression_metrics
+from calisenseaq.models.model_registry import get_selected_models
+from calisenseaq.modules.diagnostics import compute_coefficient_table
+from calisenseaq.modules.model_preprocessing import FoldOutlierClipper
+from calisenseaq.modules.normalization import build_scaler
 
 try:
     import statsmodels.api as sm

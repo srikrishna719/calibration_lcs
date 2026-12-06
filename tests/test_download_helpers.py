@@ -14,8 +14,8 @@ import pandas as pd
 import plotly.graph_objects as go
 import pytest
 
-from modules import download_helpers
-from modules.download_helpers import (
+from calisenseaq.modules import download_helpers
+from calisenseaq.modules.download_helpers import (
     _deferred_csv,
     _deferred_png,
     render_chart_download,

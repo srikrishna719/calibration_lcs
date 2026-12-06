@@ -6,9 +6,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from models.train import fitted_outlier_clipper, train_models
-from modules.feature_engineering import create_lag_features
-from modules.model_preprocessing import FoldOutlierClipper
+from calisenseaq.models.train import fitted_outlier_clipper, train_models
+from calisenseaq.modules.feature_engineering import create_lag_features
+from calisenseaq.modules.model_preprocessing import FoldOutlierClipper
 
 
 def test_validation_extremes_do_not_change_fitted_training_bounds():
