@@ -277,6 +277,16 @@ path that can see validation data.
 
 ## 3. Architecture evolution
 
+PNG copies of every diagram in this document are in [`diagrams/`](diagrams/), for
+use where Mermaid does not render, such as the JOSS paper.
+
+The diagrams in this document are the source. Edit a diagram here, then regenerate
+the images:
+
+```bash
+python scripts/render_diagrams.py
+```
+
 ### 3.1 Prototype (v0.0 / v1.0, before the repository)
 
 ```mermaid

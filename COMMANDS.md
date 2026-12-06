@@ -250,6 +250,17 @@ Get-ChildItem -Recurse -Filter "__pycache__" | Remove-Item -Recurse -Force
 Get-ChildItem -Recurse -Filter "*.pyc" | Remove-Item -Force
 ```
 
+### Regenerate the architecture diagram PNGs
+
+This writes `docs/diagrams/*.png` from the Mermaid blocks in
+`docs/development_history.md`. It needs Chrome or Edge, plus network access to
+fetch Mermaid. Set `$env:CHROME` if the browser is installed somewhere
+non-standard.
+
+```powershell
+python scripts/render_diagrams.py
+```
+
 ---
 
 ## 📄 Sample Data
