@@ -61,6 +61,7 @@ from calisenseaq.ui.workflow import (
     visible_steps,
 )
 from calisenseaq.models.predict import predict_with_model
+from calisenseaq.models.train import TrainingResult
 from calisenseaq.models.model_registry import MODEL_GROUPS, MODEL_DISPLAY_NAMES
 from calisenseaq.modules.download_helpers import render_chart_download, render_df_download
 from calisenseaq.config.validation import load_config_text
@@ -751,6 +752,25 @@ _DOWNSTREAM_FROM_MODELING = (
     "diagnostics_outputs", "residual_analysis_outputs",
     "apply_calibration_outputs", "export_bundle",
 )
+
+
+def _discard_results_from_reloaded_code() -> bool:
+    """Clear trained models that were built by code the app has since reloaded.
+
+    After a deploy, streamlit_app.py reloads the package (see
+    ui/source_reload.py), but a session that had already trained keeps the old
+    objects. Their classes are no longer the ones the code refers to, so
+    isinstance checks fail and exporting the model fails to pickle. Clearing
+    them, with a note to retrain, beats a failure at export time.
+    """
+    out = st.session_state.get("modeling_outputs")
+    if not out:
+        return False
+    results = out.get("training_results") or {}
+    if all(type(result) is TrainingResult for result in results.values()):
+        return False
+    _reset_downstream("modeling_outputs", "selected_model_name", *_DOWNSTREAM_FROM_MODELING)
+    return True
 
 
 def _sync_native_theme(theme: str) -> None:
@@ -3286,6 +3306,12 @@ def main():
         initial_sidebar_state="expanded",
     )
     init_state()
+    if _discard_results_from_reloaded_code():
+        st.info(
+            "CaliSenseAQ was updated while you were working, so the trained models "
+            "were cleared. Your data and settings are kept; train again on the "
+            "**Modelling** step."
+        )
     _render_mode_toggle()
     _render_theme_toggle()
     inject_css()

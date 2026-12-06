@@ -17,6 +17,19 @@
 
 ---
 
+## Unreleased
+
+### Fixed
+- **The hosted app no longer breaks when a deploy changes the package.**
+  Streamlit Cloud pulls new commits into the running process, but it only
+  reloads code in the entry file's folder (`ui/`), so the package in `src/` kept
+  its old modules and v7.0's new imports failed until a reboot.
+  `streamlit_app.py` now reloads the package when its source files change
+  (`ui/source_reload.py`). A session that trained before the update gets a note
+  to retrain, because its old model objects can no longer be exported.
+
+---
+
 ## v7.0 — Installable package, CI and a distinct OLS model *(2026-12-06)*
 
 Commits `ccb49a0` onward. The major version changes because every import path
