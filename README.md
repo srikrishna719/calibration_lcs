@@ -195,6 +195,13 @@ phases and the architecture-evolution diagrams.
 - The UI provides full control over every pipeline parameter at each step.
 - Lag feature count is validated against dataset size to prevent data leakage warnings.
 
+## Contributing and support
+
+Questions, bug reports and contributions are welcome. See
+[CONTRIBUTING.md](CONTRIBUTING.md) for how to get help, report a problem, and set up a
+development environment. Everyone taking part is expected to follow the
+[Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## License
 
 CaliSenseAQ is released under the BSD 3-Clause License. See [LICENSE](LICENSE).
