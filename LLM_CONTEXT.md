@@ -43,7 +43,7 @@ wizard, inspects each stage, and exports a reproducible bundle.
 
 ## 2. Repository layout
 
-Pure Python, no compiled components. Roughly 13.8k lines of tracked Python.
+Pure Python, no compiled components. Roughly 15.3k lines of tracked Python.
 
 The code is the `calisenseaq` package in `src/calisenseaq/` (src layout); the
 first seven entries below live there. Install it with `pip install -e .` — tests
@@ -59,7 +59,7 @@ evaluation/      metrics.py (metric suite), comparator.py (leaderboard + best mo
 pipeline/        run_pipeline.py — stage functions + run_full_pipeline
 ui/              app.py (~3.1k lines, the wizard) + workflow, demo_workflow, theme,
                  model_guide
-tests/           pytest suite, 415 tests, conftest.py holds fixtures
+tests/           pytest suite, 460 tests, conftest.py holds fixtures
 sample_data/     bundled synthetic reference + sensor CSVs (168 rows, 7 days)
 scripts/         one-off data-prep scripts for the 2025 co-location dataset
 docs/versions/   historical plan documents (v0–v5); not current design docs
@@ -230,8 +230,9 @@ runnable independently or through `run_full_pipeline`:
    timestamps and timezone, resolve duplicate timestamps
 2. `run_preprocessing_stage` → `modules/preprocessing.py` — missing values and
    outliers, reference and sensor configured separately
-3. `run_alignment_stage` → `modules/alignment.py` — resample, cross-correlation lag
-   detection, merge. Resampling aggregates numeric columns only and reports what it
+3. `run_alignment_stage` → `modules/alignment.py` — resample and merge;
+   cross-correlation lag detection only when `max_lag_steps` > 0 and
+   `evaluation_mode` is `retrospective`. Resampling aggregates numeric columns only and reports what it
    dropped
 4. `run_eda_stage` → `modules/eda.py`
 5. `run_modeling_stage` → `modules/feature_engineering.py` +
@@ -255,11 +256,12 @@ sorted per `config["evaluation"]` (default: RMSE ascending).
 
 ## 6. The Streamlit UI
 
-`ui/app.py` is the only UI entry point: a **13-step wizard** defined by `STEPS` /
+`ui/app.py` is the only UI entry point: a **14-step wizard** defined by `STEPS` /
 `STEP_KEYS` (Upload → Preprocessing → Alignment → EDA → Variable Selection →
 Feature Engineering → Normalization → Modelling → Validation & Results →
-Statistical Diagnostics → Residual Analysis → Export → README), with one
-`render_*` function per step.
+Apply Calibration → Statistical Diagnostics → Residual Analysis → Export →
+README), with one `render_*` function per step. Statistical Diagnostics, Residual
+Analysis and README are Advanced-mode only.
 
 Patterns to follow:
 
@@ -286,7 +288,7 @@ after UI changes — tests alone do not catch this class of bug.
 
 ## 7. Tests
 
-pytest, under `tests/`, fixtures in `tests/conftest.py`, 415 tests,
+pytest, under `tests/`, fixtures in `tests/conftest.py`, 460 tests,
 `--strict-markers`.
 
 ```bash

@@ -8,16 +8,18 @@ machine learning pipeline.
 
 The application supports:
 
-- Uploading reference and sensor CSV datasets
+- Uploading reference and sensor datasets as CSV or Excel (.xlsx, .xlsm, .xls)
 - Running immediately with bundled sample datasets (7 days, 168 rows)
-- Configurable preprocessing (4 missing-value strategies, outlier removal for both datasets)
+- Configurable preprocessing (7 missing-value strategies, outlier screening for both datasets)
 - Time alignment with user-selectable resample frequency and merge strategy
-- Cross-correlation-based automatic lag detection and correction
+- Optional cross-correlation lag detection (off by default; allowed only in
+  `retrospective` evaluation mode, because it looks at the whole dataset)
 - Comprehensive EDA with distribution, correlation, missing value, and anomaly analysis
-- Training and comparing 5 ML calibration models (LR, Ridge, Lasso, RF, XGBoost)
+- Training and comparing 6 calibration models (OLS, Multiple Linear Regression, Ridge,
+  Lasso, Random Forest, XGBoost)
 - Polynomial feature expansion (degree 2/3) and pairwise interaction terms
 - Variable selection — preview engineered features, multiselect subset for training
-- Hyperparameter auto-tuning via RandomizedSearchCV + TimeSeriesSplit
+- Hyperparameter auto-tuning via RandomizedSearchCV, nested inside each validation fold
 - Calibration-specific metrics: RMSE, MAE, R², MAPE, Bias, Pearson r, Slope, Intercept
 - Model explainability (feature importance for tree models, coefficients for linear)
 - Multi-model comparison: scatter grid, time-series overlay, metrics bar chart
@@ -28,8 +30,12 @@ The application supports:
   series deliberately rather than by silently keeping an arbitrary row
 - Scaling applied inside the model, so it is fit per training fold and travels with
   the exported `.pkl`
-- In-app editable README/notes tab (Markdown + live preview + download)
-- Export outputs: compact/full calibrated CSVs, model .pkl, selected/all-model metrics JSON, config YAML, researcher PDF report, and optional Zenodo/demo metadata JSON
+- Applying a trained calibration to new sensor data that was never co-located with
+  the reference
+- In-app README tab (read-only, with a Markdown download)
+- Export outputs: compact/full calibrated CSVs, model `.pkl`, selected/all-model metrics
+  JSON, config YAML/JSON, research report and model summary PDFs, metadata JSON and
+  `project_run.json`
 - **Inline tooltips & captions** on every widget across all pipeline steps
 - **📚 Model Reference Guide** — one tab per model with formula, algorithm description, and hyperparameter table
 - Full user control over every pipeline parameter
@@ -59,7 +65,7 @@ src/calisenseaq/
   pipeline/
     run_pipeline.py        — 6-stage orchestrator (load → preprocess → align → EDA → model → export)
   ui/
-    app.py                 — 13-step Streamlit workflow
+    app.py                 — 14-step Streamlit workflow
     theme.py               — Light/dark palettes and the CSS block
     model_guide.py         — Per-model reference content shown on the Modelling step
   config/
@@ -77,7 +83,8 @@ docs/
 
 | Model | Type | Hyperparameters (UI-exposed) |
 |---|---|---|
-| Linear Regression | Linear baseline | — |
+| OLS Regression | Linear (statsmodels): p-values, standard errors, t-statistics | — |
+| Multiple Linear Regression | Same statsmodels OLS fit as OLS Regression at present | — |
 | Ridge Regression | Regularised linear | `alpha` |
 | Lasso Regression | Sparse linear | `alpha` |
 | Random Forest | Ensemble (bagging) | `n_estimators`, `max_depth` |
@@ -108,9 +115,9 @@ pytest -m "not slow"        # skip the multi-model pipeline runs
 pytest -m realdata          # only the 2025 co-location tests (skipped if data/ is absent)
 ```
 
-## Workflow (13 steps)
+## Workflow (14 steps)
 
-Steps 10-12 appear in Advanced mode only.
+Steps 11, 12 and 14 appear in Advanced mode only.
 
 1. **Upload Data** — Upload CSVs or use bundled samples; configure timestamp/target columns; resolve repeated timestamps if the file holds several devices
 2. **Preprocessing** — Missing-value strategy, outlier method and threshold, independently for reference and sensor
@@ -121,10 +128,11 @@ Steps 10-12 appear in Advanced mode only.
 7. **Normalization** — Choose a scaler and preview its effect; the scaler itself is fit inside the model
 8. **Modelling** — Select models, set hyperparameters or enable nested auto-tuning, optionally restrict the feature subset, train
 9. **Validation & Results** — Leaderboard, metrics, explainability, multi-model comparison
-10. **Statistical Diagnostics** — OLS coefficient table, VIF, Shapiro-Wilk *(Advanced)*
-11. **Residual Analysis** — Residual vs fitted, histogram, Q-Q plot *(Advanced)*
-12. **README** — In-app editable notes *(Advanced)*
-13. **Export** — Calibrated CSV, model `.pkl`, metrics JSON, all-model metrics JSON, researcher PDF, config YAML/JSON, metadata JSON
+10. **Apply Calibration** — Apply the trained model to new sensor data
+11. **Statistical Diagnostics** — OLS coefficient table, VIF, Shapiro-Wilk *(Advanced)*
+12. **Residual Analysis** — Residual vs fitted, histogram, Q-Q plot *(Advanced)*
+13. **Export** — Calibrated CSVs, model `.pkl`, metrics JSON, all-model metrics JSON, research report and model summary PDFs, config YAML/JSON, metadata JSON, `project_run.json`
+14. **README** — This README, read-only, with a download *(Advanced)*
 
 
 ## Calibration Metrics
@@ -178,7 +186,9 @@ phases and the architecture-evolution diagrams.
 - A partial config file is completed from the packaged defaults, so it only needs
   the settings you want to override. Unknown top-level sections are reported as
   likely typos rather than silently ignored.
-- Alignment uses resampling + cross-correlation-based lag detection before merging.
+- Alignment resamples both series and merges them. Cross-correlation lag detection
+  runs only when `alignment.max_lag_steps` > 0 and `training.evaluation_mode` is
+  `retrospective`.
 - All exports include provenance metadata for reproducibility.
 - The UI provides full control over every pipeline parameter at each step.
 - Lag feature count is validated against dataset size to prevent data leakage warnings.

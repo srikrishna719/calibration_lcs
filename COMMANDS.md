@@ -56,10 +56,14 @@ pip install <package-name>
 pip install -e ".[xgboost]"
 ```
 
-### Freeze current packages to requirements.txt
+### Record the exact installed versions
+
+Don't write this over `requirements.txt`: that file holds hand-chosen version floors
+with the reason for each, and the package metadata in `pyproject.toml` mirrors it.
+Save a snapshot to a separate file instead:
 
 ```powershell
-pip freeze > requirements.txt
+pip freeze > installed-versions.txt
 ```
 
 ### List installed packages

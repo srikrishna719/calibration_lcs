@@ -69,7 +69,8 @@ Discrete functions, each taking the config dict, runnable independently or via
 1. `load_input_data` → `modules/data_loader.py` (CSV parse, timestamp/timezone normalization)
 2. `run_preprocessing_stage` → `modules/preprocessing.py` (reference & sensor cleaned with
    separate settings; reference outlier removal off by default to keep target in native units)
-3. `run_alignment_stage` → `modules/alignment.py` (resample, cross-correlation lag detection, merge)
+3. `run_alignment_stage` → `modules/alignment.py` (resample, merge; cross-correlation lag
+   detection only when `max_lag_steps` > 0 and `evaluation_mode` is `retrospective`)
 4. `run_eda_stage` → `modules/eda.py`
 5. `run_modeling_stage` → `modules/feature_engineering.py` + `modules/normalization.py` +
    `models/train.py` + `evaluation/comparator.py` (engineer features, optional scaling, train,
@@ -81,8 +82,8 @@ Note the target column naming convention: after alignment the reference target i
 so modelling uses `f"{reference_prefix}_{target_column}"` (e.g. `reference_pm25`).
 
 ### Models (`models/`)
-- `model_registry.py` — registry of sklearn regressors (Linear, Ridge, Lasso, RandomForest,
-  XGBoost). Grouped for UI via `MODEL_GROUPS`/`MODEL_DISPLAY_NAMES`/`MODEL_INFO`. XGBoost import
+- `model_registry.py` — registry of six models (OLS, Multiple Linear Regression, Ridge, Lasso,
+  RandomForest, XGBoost). Grouped for UI via `MODEL_GROUPS`/`MODEL_DISPLAY_NAMES`/`MODEL_INFO`. XGBoost import
   is optional. `get_selected_models` applies `model_params` overrides and coerces JSON-stringified
   numbers back to int/float.
 - `train.py` — the core training engine. Key things to know:
@@ -93,7 +94,8 @@ so modelling uses `f"{reference_prefix}_{target_column}"` (e.g. `reference_pm25`
   - **Chronological, leakage-safe splitting** (`split_train_test_by_time`) — never random shuffle on the time split.
   - Three validation methods normalized via `_canonical_validation_method`: `timeseriessplit`
     (default), `kfold`, `holdout`. Metrics computed on out-of-fold predictions (or holdout test set).
-  - Optional `RandomizedSearchCV` tuning per model via `tune_hyperparameters` (grids in `_PARAM_GRIDS`).
+  - Optional `RandomizedSearchCV` tuning per model via `tune_hyperparameters` (grids in `_PARAM_GRIDS`),
+    nested inside each validation fold.
   - Returns `List[TrainingResult]` — the central dataclass carrying model, metrics,
     predictions, feature importance/coefficients, OLS diagnostics, residuals.
 
@@ -104,10 +106,11 @@ slope, intercept). `comparator.py` builds the ranked leaderboard and selects the
 
 ### Streamlit UI (`ui/app.py`)
 Single large module — the only UI, launched through the root `streamlit_app.py` shim. Patterns to follow when editing:
-- **13-step wizard** defined by `STEPS` / `STEP_KEYS` (Upload → Preprocessing → Alignment →
+- **14-step wizard** defined by `STEPS` / `STEP_KEYS` (Upload → Preprocessing → Alignment →
   EDA → Variable Selection → Feature Engineering → Normalization → Modelling →
-  Validation & Results → Statistical Diagnostics → Residual Analysis → Export → README).
-  (The README.md still says "8 steps" — the UI has since expanded.)
+  Validation & Results → Apply Calibration → Statistical Diagnostics → Residual Analysis →
+  Export → README). Statistical Diagnostics, Residual Analysis and README are Advanced-mode
+  only (`ADVANCED_STEP_KEYS` in `ui/workflow.py`).
 - State lives in `st.session_state`, initialized in `init_state()`. Each step has a
   `render_*` function and clears downstream outputs when an upstream input changes.
 - **Caching**: `cached_*` wrappers (`@st.cache_data`) re-key on a serialized config **string**
