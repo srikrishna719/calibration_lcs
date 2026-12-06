@@ -769,10 +769,20 @@ def _sync_native_theme(theme: str) -> None:
     <script>
     (function() {
         const desired = "__DESIRED__";
-        const win = window.parent;
+        // st.html runs this inside the app's own document, so `window` is the
+        // app -- not window.parent, which on Streamlit Cloud is the outer
+        // wrapper page with no Streamlit menu in it.
+        const win = window;
         const doc = win.document;
+        // Streamlit keys the stored theme by the app's URL path
+        // ("stActiveTheme-/-v2" locally, "stActiveTheme-/~/+/-v2" on Cloud).
         let current = null;
-        try { current = win.localStorage.getItem('stActiveTheme-/-v2'); } catch (e) {}
+        try {
+            const key = Object.keys(win.localStorage).find(function(k) {
+                return k.startsWith('stActiveTheme-') && k.endsWith('-v2');
+            });
+            if (key) { current = win.localStorage.getItem(key); }
+        } catch (e) {}
         if (current === JSON.stringify(desired)) { return; }
         const menuBtn = doc.querySelector('[data-testid="stMainMenuButton"]');
         if (!menuBtn) return;
@@ -789,11 +799,11 @@ def _sync_native_theme(theme: str) -> None:
     })();
     </script>
     """.replace("__DESIRED__", desired)
-    # Runs the script in the page itself (window.parent is then the page's own
-    # window). This replaces components.html, which is deprecated and scheduled
-    # for removal; st.iframe was not used because a frame with no visible
-    # content falls back to a 150px blank. The script is the fixed code above,
-    # with only "Light"/"Dark" substituted -- never user input.
+    # Runs the script in the app's own document. It replaces components.html,
+    # which ran it in a child frame (hence the old window.parent) and is
+    # deprecated and scheduled for removal. st.iframe was not used: a frame with
+    # no visible content falls back to a 150px blank. The script is the fixed
+    # code above with only "Light"/"Dark" substituted -- never user input.
     st.html(js, unsafe_allow_javascript=True)
 
 
