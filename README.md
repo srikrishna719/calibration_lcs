@@ -188,9 +188,11 @@ phases and the architecture-evolution diagrams.
 - MAPE excludes reference values below 1 ug/m3, where a percentage reflects the
   near-zero denominator rather than the model; the excluded share is reported
   alongside it. Judge low-concentration performance by RMSE or MAE.
-- Outlier removal drops a row when any screened column flags it, so the loss grows
-  with column count. The Preprocessing step breaks down what each column
-  contributes; `preprocessing.outlier_columns` narrows the screen.
+- Outliers are flagged, not dropped. The Preprocessing step counts a row as an
+  outlier candidate when any screened column flags it, and breaks down what each
+  column contributes; `preprocessing.outlier_columns` narrows the screen. During
+  training, the bounds are learned on each training fold and predictor values are
+  clipped to them, so no validation row is ever removed.
 - A partial config file is completed from the packaged defaults, so it only needs
   the settings you want to override. Unknown top-level sections are reported as
   likely typos rather than silently ignored.
@@ -200,6 +202,45 @@ phases and the architecture-evolution diagrams.
 - All exports include provenance metadata for reproducibility.
 - The UI provides full control over every pipeline parameter at each step.
 - Lag feature count is validated against dataset size to prevent data leakage warnings.
+
+## Limitations
+
+These follow from design choices. They are worth knowing when you report results.
+
+- **The best model's score is slightly optimistic.** All models are scored on the
+  same validation predictions, and the best score wins. Picking the best of several
+  on the same data favours a model that did well partly by chance, so the winner's
+  score overstates its performance on new data a little. The gap is small when few
+  models are compared on many rows. For an unbiased figure, keep back a final period
+  that no step of the workflow sees, and score the chosen model on it.
+- **Holdout's exported model is fitted on the training split only.** With
+  TimeSeriesSplit and K-Fold, the exported model is refit on all modelling rows
+  after validation. With Holdout it is the model fitted on the training split, and
+  it is never refit.
+- **Lag and rolling features count rows, not time.** `lag_steps` and
+  `rolling_windows` are numbers of rows. Alignment resamples to a regular interval
+  but drops intervals with no data, so across a gap a lag or window reaches further
+  back in time than its row count suggests. The first rows of a series use partial
+  rolling windows.
+- **The target-encoding screen sees the whole series.** Variable Selection excludes
+  predictors that reconstruct the reference almost exactly (R² ≥ 0.9999, alone or
+  in pairs), using all rows before any split. It only removes near-exact functions
+  of the target, so it is unlikely to change validation scores, but strictly it is a
+  choice made with the validation rows in view.
+- **Coefficient p-values assume independent errors.** The OLS and MLR coefficient
+  tables use classical standard errors. Consecutive readings in a time series
+  usually have correlated errors, so these p-values are optimistic. Shapiro-Wilk is
+  run on the validation residuals, and with large samples it flags even small,
+  harmless departures from normality.
+- **Apply Calibration uses the uploaded rows as they are.** It does not resample,
+  align lags or remove outliers. It warns when the file's typical time step differs
+  from the training data's by more than 25%, but resampling is left to you. A model
+  is only as transferable as its co-location: apply it to the same type of sensor,
+  in conditions (concentration range, temperature, humidity) that the training
+  period covered.
+- **Models are ranked by one metric.** The leaderboard sorts by `evaluation.sort_by`
+  (RMSE by default), which is set in the config file. All metrics are shown, but
+  only that one decides the best model.
 
 ## Contributing and support
 

@@ -57,6 +57,15 @@
   more than 25% either way is reported along with the interval to resample to.
   The file is still calibrated.
 
+### Documentation
+- **README: a Limitations section.** It covers the slight optimism of the
+  winning model's score, Holdout's training-split-only model, row-count lag and
+  rolling windows, the whole-series target-encoding screen, classical standard
+  errors, what Apply Calibration leaves to the user, and ranking by one metric.
+- **README: the outlier note matches the code.** It said outlier rows are
+  dropped. They are kept, and predictor values are clipped to bounds learned on
+  each training fold.
+
 ---
 
 ## v7.0 — Installable package, CI and a distinct OLS model *(2026-12-06)*
