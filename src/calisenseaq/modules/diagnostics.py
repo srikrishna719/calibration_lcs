@@ -190,23 +190,75 @@ def compute_coefficient_table(
     return None
 
 
+SHAPIRO_MAX_SAMPLE = 5000
+
+
 def shapiro_wilk_test(residuals: np.ndarray | pd.Series) -> dict[str, float]:
-    """Run a Shapiro-Wilk normality test on residuals."""
+    """Run a Shapiro-Wilk normality test on residuals.
+
+    Above ``SHAPIRO_MAX_SAMPLE`` finite residuals a fixed random sample of that
+    size is tested, because scipy's p-value is unreliable beyond it.
+    ``n_total`` and ``n_used`` report the finite residuals and the number tested.
+    """
     if scipy_stats is None:
         raise ImportError("scipy is required for Shapiro-Wilk normality testing.")
 
     residuals_arr = np.asarray(residuals, dtype=float)
     residuals_arr = residuals_arr[np.isfinite(residuals_arr)]
+    n_total = int(residuals_arr.size)
 
     if residuals_arr.size < 3:
-        return {"statistic": float("nan"), "p_value": float("nan")}
+        return {
+            "statistic": float("nan"), "p_value": float("nan"),
+            "n_total": n_total, "n_used": n_total,
+        }
 
-    if residuals_arr.size > 5000:
+    if residuals_arr.size > SHAPIRO_MAX_SAMPLE:
         rng = np.random.default_rng(42)
-        residuals_arr = rng.choice(residuals_arr, size=5000, replace=False)
+        residuals_arr = rng.choice(residuals_arr, size=SHAPIRO_MAX_SAMPLE, replace=False)
 
     statistic, p_value = scipy_stats.shapiro(residuals_arr)
     return {
         "statistic": round(float(statistic), 6),
         "p_value": round(float(p_value), 6),
+        "n_total": n_total,
+        "n_used": int(residuals_arr.size),
     }
+
+
+def coefficient_table_note(validation_method: Optional[str]) -> str:
+    """Explain where the coefficient table comes from and how far to trust it."""
+    fitted_on = (
+        "the training split only (Holdout fits the final model once and never refits it)"
+        if validation_method == "holdout"
+        else "all modelling rows (the final model is refit on them after validation)"
+    )
+    return (
+        f"Estimated by the final model, fitted on {fitted_on}. The standard errors, "
+        "t-statistics and p-values are the classical OLS ones, which assume independent "
+        "errors. Consecutive readings in a time series usually have correlated errors, so "
+        "the real uncertainty is larger and these p-values are optimistic. Treat them as "
+        "a guide to which predictors matter, not as exact significance tests."
+    )
+
+
+def shapiro_note(shapiro_result: dict[str, Any]) -> str:
+    """Explain which residuals Shapiro-Wilk tested and how to read its p-value."""
+    n_total = int(shapiro_result.get("n_total", 0) or 0)
+    n_used = int(shapiro_result.get("n_used", n_total) or 0)
+    if n_total < 3:
+        return "Too few validation residuals to run the test (it needs at least 3)."
+    tested = (
+        f"{n_total:,} validation residuals"
+        if n_used == n_total
+        else f"a fixed random sample of {n_used:,} of the {n_total:,} validation residuals"
+    )
+    return (
+        f"Tests whether the residuals look normally distributed, using {tested}: the "
+        "out-of-fold or held-out errors behind the leaderboard, not the in-sample errors "
+        "of the coefficient table. A p-value below 0.05 suggests they are not normal. "
+        "With hundreds of residuals or more, even small and harmless departures give a "
+        "small p-value, so check the histogram and QQ plot in Residual Analysis before "
+        "acting on it. Normality matters for the p-values in the coefficient table, not "
+        "for the calibrated values."
+    )

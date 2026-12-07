@@ -79,7 +79,13 @@ from calisenseaq.modules.units import (
     suggest_unit,
     unit_index,
 )
-from calisenseaq.modules.diagnostics import COEFFICIENT_TABLE_COLUMNS, compute_vif, shapiro_wilk_test
+from calisenseaq.modules.diagnostics import (
+    COEFFICIENT_TABLE_COLUMNS,
+    coefficient_table_note,
+    compute_vif,
+    shapiro_note,
+    shapiro_wilk_test,
+)
 from calisenseaq.modules.plots import (
     apply_legend_layout,
     create_multi_model_metrics_bar,
@@ -2935,6 +2941,7 @@ def render_statistical_diagnostics():
 
     tab1, tab2, tab3 = st.tabs(["Coefficient Table", "VIF Table", "Shapiro-Wilk Test"])
     with tab1:
+        st.caption(coefficient_table_note(result.metrics.get("validation_method")))
         st.dataframe(coefficient_table, width='stretch')
         render_df_download(
             coefficient_table,
@@ -2958,6 +2965,7 @@ def render_statistical_diagnostics():
         c1, c2 = st.columns(2)
         c1.metric("Statistic", f"{shapiro_result.get('statistic', float('nan')):.2f}")
         c2.metric("P-value", f"{shapiro_result.get('p_value', float('nan')):.4f}")
+        st.caption(shapiro_note(shapiro_result))
 
     if st.button("Next \u27a1\ufe0f", key="next_statistical_diagnostics", width='stretch'):
         go_next()

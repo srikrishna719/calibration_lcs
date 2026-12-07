@@ -43,6 +43,14 @@
   message listing the supported names. XGBoost is still skipped quietly when
   the package is not installed, because it is a supported model, not a typo.
 
+### Added
+- **Statistical Diagnostics explains its numbers.** The coefficient table now
+  says which rows the final model was fitted on, and that its classical
+  standard errors assume independent errors, which time-series errors rarely
+  are, so its p-values are optimistic. The Shapiro-Wilk result says it tests
+  the validation residuals, how many, and that large samples flag even
+  harmless departures from normality.
+
 ---
 
 ## v7.0 — Installable package, CI and a distinct OLS model *(2026-12-06)*

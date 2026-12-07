@@ -106,6 +106,35 @@ class TestShapiro:
         big = pd.Series(rng.normal(size=6000))
         assert shapiro_wilk_test(big) == shapiro_wilk_test(big)
 
+    def test_reports_how_many_residuals_were_tested(self):
+        rng = np.random.default_rng(0)
+        small = shapiro_wilk_test(pd.Series(np.r_[rng.normal(size=200), np.nan]))
+        assert (small["n_total"], small["n_used"]) == (200, 200)
+        big = shapiro_wilk_test(pd.Series(rng.normal(size=6000)))
+        assert (big["n_total"], big["n_used"]) == (6000, 5000)
+
+
+class TestDiagnosticNotes:
+    def test_coefficient_note_names_the_rows_the_final_model_saw(self):
+        from calisenseaq.modules.diagnostics import coefficient_table_note
+
+        assert "training split only" in coefficient_table_note("holdout")
+        for method in ("timeseriessplit", "kfold", None):
+            assert "all modelling rows" in coefficient_table_note(method)
+        assert "independent errors" in coefficient_table_note("holdout")
+
+    def test_shapiro_note_states_the_sample_actually_tested(self):
+        from calisenseaq.modules.diagnostics import shapiro_note
+
+        rng = np.random.default_rng(0)
+        assert "using 200 validation residuals" in shapiro_note(
+            shapiro_wilk_test(pd.Series(rng.normal(size=200)))
+        )
+        assert "5,000 of the 6,000" in shapiro_note(
+            shapiro_wilk_test(pd.Series(rng.normal(size=6000)))
+        )
+        assert "Too few" in shapiro_note(shapiro_wilk_test(pd.Series([1.0])))
+
 
 class TestExportBundle:
     def test_research_pdf_renders_every_coefficient_column(self, ols_result):
