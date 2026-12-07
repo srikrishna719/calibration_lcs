@@ -18,7 +18,10 @@ from calisenseaq.modules.apply_calibration import (
     apply_sensor_prefix,
     calibrated_column_name,
     describe_missing_features,
+    format_time_step,
     prepare_inference_frame,
+    time_step_mismatch_note,
+    typical_time_step,
 )
 from calisenseaq.pipeline.run_pipeline import run_modeling_stage
 
@@ -296,3 +299,61 @@ class TestModelsThatCannotBeDeployed:
         assert any(f.startswith("reference_") for f in result.feature_names)
         with pytest.raises(ValueError, match="reference_"):
             apply_calibration(upload, result.model, result.feature_names, cfg)
+
+
+class TestTimeStepCheck:
+    """Nothing is resampled at deployment, so a different interval is reported."""
+
+    @staticmethod
+    def _times(freq, periods=48):
+        return pd.date_range("2025-01-01", periods=periods, freq=freq)
+
+    def test_the_typical_step_ignores_gaps_and_repeats(self):
+        times = list(self._times("1h", 10)) + [pd.Timestamp("2025-01-03")]
+        assert typical_time_step(times + times[:2]) == pd.Timedelta("1h")
+
+    def test_too_few_timestamps_give_no_step(self):
+        assert typical_time_step([pd.Timestamp("2025-01-01")]) is None
+        assert time_step_mismatch_note(self._times("1h"), ["2025-01-01"]) is None
+
+    @pytest.mark.parametrize(
+        "step, text",
+        [("1h", "1 h"), ("15min", "15 min"), ("30s", "30 s"), ("90min", "1.5 h"),
+         ("1D", "1 day"), ("2D", "2 days")],
+    )
+    def test_steps_are_formatted_for_people(self, step, text):
+        assert format_time_step(pd.Timedelta(step)) == text
+
+    def test_matching_or_jittered_steps_raise_no_note(self):
+        assert time_step_mismatch_note(self._times("1h"), self._times("1h")) is None
+        assert time_step_mismatch_note(self._times("1h"), self._times("65min")) is None
+
+    def test_a_different_step_is_named_in_the_note(self):
+        note = time_step_mismatch_note(self._times("1h"), self._times("1min"))
+        assert note is not None
+        assert "1 min" in note and "trained on data at 1 h" in note
+
+    def test_the_sample_upload_matches_training(self, trained, upload):
+        result, cfg, _ = trained
+        applied = apply_calibration(
+            upload, result.model, result.feature_names, cfg,
+            training_timestamps=result.full_predictions["timestamp"],
+        )
+        assert not any("time step" in note for note in applied.notes)
+
+    def test_a_thinned_upload_is_flagged_but_still_calibrated(self, trained, upload):
+        result, cfg, _ = trained
+        every_third = upload.iloc[::3].reset_index(drop=True)
+        applied = apply_calibration(
+            every_third, result.model, result.feature_names, cfg,
+            training_timestamps=result.full_predictions["timestamp"],
+        )
+        assert any("typical time step is 3 h" in note for note in applied.notes)
+        assert applied.total_rows == len(every_third)
+
+    def test_without_training_timestamps_nothing_is_checked(self, trained, upload):
+        result, cfg, _ = trained
+        applied = apply_calibration(
+            upload.iloc[::3].reset_index(drop=True), result.model, result.feature_names, cfg,
+        )
+        assert not any("time step" in note for note in applied.notes)

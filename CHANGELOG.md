@@ -50,6 +50,12 @@
   are, so its p-values are optimistic. The Shapiro-Wilk result says it tests
   the validation residuals, how many, and that large samples flag even
   harmless departures from normality.
+- **Apply Calibration warns when the new file's time step differs from
+  training's.** Nothing is resampled at deployment, so a file at a different
+  interval would be calibrated with lag and rolling features spanning different
+  lengths of time. The typical (median) step of each is compared, and a gap of
+  more than 25% either way is reported along with the interval to resample to.
+  The file is still calibrated.
 
 ---
 

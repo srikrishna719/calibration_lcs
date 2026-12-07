@@ -2823,6 +2823,7 @@ def render_apply_calibration():
                     model=result.model,
                     feature_names=result.feature_names,
                     config=config,
+                    training_timestamps=result.full_predictions["timestamp"],
                 )
                 st.session_state.apply_calibration_outputs = {
                     "result": applied,

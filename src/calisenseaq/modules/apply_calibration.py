@@ -38,14 +38,23 @@ deployment data rather than a training sample:
 Rows that cannot be calibrated -- the lag/rolling warm-up at the start of a file,
 or rows still missing a required input -- come back as NaN rather than
 disappearing, and are counted.
+
+Because nothing is resampled, a file recorded at a different interval from the
+training data is calibrated row by row as it stands. Lag and rolling features
+then span different lengths of time than they did in training, so when the
+training timestamps are supplied, a differing time step is reported as a note.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, Iterable, List, Sequence
+from typing import Any, Dict, Iterable, List, Optional, Sequence
 
 import pandas as pd
+
+#: How far the two typical time steps may differ, as a ratio, before a note is
+#: raised. Sensor clocks jitter, so an exact match is not expected.
+TIME_STEP_TOLERANCE = 1.25
 
 from calisenseaq.models.predict import predict_with_model
 from calisenseaq.modules.data_loader import parse_and_normalize_timestamps
@@ -141,6 +150,59 @@ def describe_missing_features(missing: Sequence[str], sensor_prefix: str) -> str
     )
 
 
+def typical_time_step(timestamps: Iterable[Any]) -> Optional[pd.Timedelta]:
+    """Median gap between consecutive distinct timestamps, or None if under two.
+
+    The median, not the mean, so a few gaps in the record do not move it.
+    """
+    parsed = pd.to_datetime(pd.Series(list(timestamps)), errors="coerce").dropna()
+    distinct = parsed.drop_duplicates().sort_values()
+    if len(distinct) < 2:
+        return None
+    step = distinct.diff().dropna().median()
+    return step if step > pd.Timedelta(0) else None
+
+
+def format_time_step(step: pd.Timedelta) -> str:
+    """Readable time step: ``1 h``, ``15 min``, ``30 s``, ``1.5 h``, ``2 days``."""
+    seconds = step.total_seconds()
+    for size, unit in ((86400, "days"), (3600, "h"), (60, "min"), (1, "s")):
+        if seconds >= size:
+            value = seconds / size
+            text = f"{value:.0f}" if abs(value - round(value)) < 0.05 else f"{value:.1f}"
+            if unit == "days" and text == "1":
+                unit = "day"
+            return f"{text} {unit}"
+    return f"{seconds:g} s"
+
+
+def time_step_mismatch_note(
+    training_timestamps: Iterable[Any],
+    new_timestamps: Iterable[Any],
+    tolerance: float = TIME_STEP_TOLERANCE,
+) -> Optional[str]:
+    """Return a note when the new file's time step differs from training's.
+
+    None when the steps agree within ``tolerance`` (a ratio), or when either
+    side has too few timestamps to tell.
+    """
+    trained = typical_time_step(training_timestamps)
+    new = typical_time_step(new_timestamps)
+    if trained is None or new is None:
+        return None
+    ratio = new / trained
+    if 1 / tolerance <= ratio <= tolerance:
+        return None
+    trained_text, new_text = format_time_step(trained), format_time_step(new)
+    return (
+        f"This file's typical time step is {new_text}, but the model was trained on data "
+        f"at {trained_text}. Apply Calibration does not resample, so lag and rolling "
+        "features cover different lengths of time than in training, and the results may "
+        "not match the validation scores. For comparable results, resample the file to "
+        f"{trained_text} before uploading."
+    )
+
+
 def prepare_inference_frame(
     raw_dataframe: pd.DataFrame,
     config: Dict[str, Any],
@@ -205,6 +267,7 @@ def apply_calibration(
     model: Any,
     feature_names: Sequence[str],
     config: Dict[str, Any],
+    training_timestamps: Optional[Iterable[Any]] = None,
 ) -> ApplyCalibrationResult:
     """Run a fitted calibration model over an uncalibrated sensor dataset.
 
@@ -222,6 +285,10 @@ def apply_calibration(
     config:
         The pipeline config, so preprocessing, feature engineering and naming
         match what training did.
+    training_timestamps:
+        Optional timestamps of the modelling rows, e.g.
+        ``TrainingResult.full_predictions["timestamp"]``. When given, a note is
+        added if the upload's typical time step differs from training's.
 
     Raises
     ------
@@ -247,6 +314,11 @@ def apply_calibration(
     total_rows = len(original)
 
     prepared, renamed = prepare_inference_frame(original, config)
+
+    if training_timestamps is not None:
+        step_note = time_step_mismatch_note(training_timestamps, prepared[ts_col])
+        if step_note:
+            notes.append(step_note)
 
     missing = missing_model_features(prepared, feature_names)
     if missing:
