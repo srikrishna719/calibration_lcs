@@ -484,37 +484,53 @@ def _render_time_feature_validation_warning(
         )
 
 
-def _render_outlier_breakdown(label: str, summary) -> None:
+def _render_outlier_breakdown(label: str, summary, clipped_in_training: bool) -> None:
     """Explain a surprising outlier count by showing each column's contribution.
 
-    A row is dropped when any screened column objects, so with several columns
+    A row is flagged when any screened column objects, so with several columns
     the total is much larger than any single one -- on independent columns the
     survival rates multiply. Without the breakdown that total looks like a data
     quality problem rather than an artefact of screening breadth.
+
+    Flagged rows are kept. Only the sensor's settings act in training, where
+    the bounds are re-learned on each training fold and predictor values are
+    clipped to them; the reference settings never reach training.
     """
     by_column = getattr(summary, "outlier_rows_by_column", None) or {}
-    removed = getattr(summary, "rows_removed_as_outliers", 0)
-    if not by_column or not removed:
+    flagged = getattr(summary, "rows_flagged_as_outliers", 0)
+    if not by_column or not flagged:
         return
 
     screened = getattr(summary, "outlier_columns", []) or []
     largest = max(by_column.values())
-    share = removed / summary.original_rows if summary.original_rows else 0.0
+    share = flagged / summary.original_rows if summary.original_rows else 0.0
 
     with st.expander(
-        f"Outlier removal breakdown — {label} ({removed} rows, {share:.0%})",
+        f"Outlier flags breakdown — {label} ({flagged} rows, {share:.0%})",
         expanded=share >= 0.10,
     ):
-        if len(screened) > 1 and removed > largest:
+        if clipped_in_training:
             st.caption(
-                f"{len(screened)} columns are screened and a row is dropped if any one of "
+                "Flagged rows are kept. During training the bounds are learned again on "
+                "each training fold and predictor values outside them are clipped, so "
+                "these counts from the whole series show roughly how much clipping to expect."
+            )
+        else:
+            st.caption(
+                "Flagged rows are kept, and training does not use the reference outlier "
+                "settings, so these flags do not change the model. They are shown for "
+                "inspection only."
+            )
+        if len(screened) > 1 and flagged > largest:
+            st.caption(
+                f"{len(screened)} columns are screened and a row is flagged if any one of "
                 f"them flags it. The worst single column accounts for {largest} rows, but "
-                f"the union removes {removed}. Narrow the screen with "
+                f"the union flags {flagged}. Narrow the screen with "
                 "`preprocessing.outlier_columns` if that is more than you intended."
             )
         st.dataframe(
             pd.DataFrame(
-                {"column": list(by_column), "rows it would remove alone": list(by_column.values())}
+                {"column": list(by_column), "rows it flags alone": list(by_column.values())}
             ),
             width='stretch',
             hide_index=True,
@@ -1437,8 +1453,8 @@ def render_preprocessing():
                 unsafe_allow_html=True,
             )
 
-        _render_outlier_breakdown("Reference", ref_s)
-        _render_outlier_breakdown("LCS (Sensor)", sen_s)
+        _render_outlier_breakdown("Reference", ref_s, clipped_in_training=False)
+        _render_outlier_breakdown("LCS (Sensor)", sen_s, clipped_in_training=True)
 
         tab1, tab2 = st.tabs(["Reference (cleaned)", "Sensor (cleaned)"])
         with tab1:

@@ -242,57 +242,68 @@ class TestPdfText:
 
 
 class TestOutlierBreakdownRendering:
-    """The Preprocessing step's breakdown panel, exercised without a browser."""
+    """The Preprocessing step's breakdown panel, exercised without a browser.
+
+    Outliers are kept upstream and clipped within each training fold, so the
+    summary's removed count is always 0. The panel used to key on that count
+    and therefore never appeared; it now keys on the flagged count.
+    """
 
     @staticmethod
     def _summary(**overrides):
         from calisenseaq.modules.preprocessing import PreprocessingSummary
 
         defaults = dict(
-            original_rows=1000, cleaned_rows=900, rows_removed_as_outliers=100,
-            numeric_columns=["a", "b", "c"], percentage_removed=10.0,
+            original_rows=1000, cleaned_rows=1000, rows_removed_as_outliers=0,
+            numeric_columns=["a", "b", "c"], percentage_removed=0.0,
             outlier_rows_by_column={"a": 60, "b": 30, "c": 20},
             outlier_columns=["a", "b", "c"],
+            rows_flagged_as_outliers=100,
         )
         defaults.update(overrides)
         return PreprocessingSummary(**defaults)
 
-    def test_it_renders_and_explains_the_union(self):
+    @staticmethod
+    def _render(summary, clipped_in_training=True):
         from unittest import mock
         import calisenseaq.ui.app as app
 
         with mock.patch.object(app, "st") as fake_st:
             fake_st.expander.return_value.__enter__ = mock.Mock(return_value=None)
             fake_st.expander.return_value.__exit__ = mock.Mock(return_value=False)
-            app._render_outlier_breakdown("Sensor", self._summary())
+            app._render_outlier_breakdown("Sensor", summary, clipped_in_training)
+        captions = [call.args[0] for call in fake_st.caption.call_args_list]
+        return fake_st, captions
 
+    def test_flagged_rows_show_the_panel_although_none_were_removed(self):
+        fake_st, _ = self._render(self._summary())
         title = fake_st.expander.call_args.args[0]
-        assert "100 rows" in title and "10%" in title
-        caption = fake_st.caption.call_args.args[0]
-        # The worst single column removes 60; the union removes 100.
-        assert "60" in caption and "100" in caption
+        assert "flags" in title and "100 rows" in title and "10%" in title
+        assert "removal" not in title
         assert fake_st.dataframe.call_count == 1
 
-    def test_it_stays_silent_when_nothing_was_removed(self):
-        from unittest import mock
-        import calisenseaq.ui.app as app
+    def test_it_explains_the_union(self):
+        _, captions = self._render(self._summary())
+        # The worst single column flags 60; the union flags 100.
+        union = [c for c in captions if "union" in c]
+        assert len(union) == 1 and "60" in union[0] and "flags 100" in union[0]
 
-        with mock.patch.object(app, "st") as fake_st:
-            app._render_outlier_breakdown(
-                "Sensor", self._summary(rows_removed_as_outliers=0, outlier_rows_by_column={})
-            )
+    def test_sensor_and_reference_say_what_training_does_with_the_flags(self):
+        _, sensor = self._render(self._summary(), clipped_in_training=True)
+        _, reference = self._render(self._summary(), clipped_in_training=False)
+        assert "clipped" in sensor[0] and "kept" in sensor[0]
+        assert "inspection only" in reference[0] and "kept" in reference[0]
+
+    def test_it_stays_silent_when_nothing_was_flagged(self):
+        fake_st, _ = self._render(
+            self._summary(rows_flagged_as_outliers=0, outlier_rows_by_column={})
+        )
         assert fake_st.expander.call_count == 0
 
-    def test_a_single_screened_column_needs_no_explanation(self):
-        from unittest import mock
-        import calisenseaq.ui.app as app
-
-        with mock.patch.object(app, "st") as fake_st:
-            fake_st.expander.return_value.__enter__ = mock.Mock(return_value=None)
-            fake_st.expander.return_value.__exit__ = mock.Mock(return_value=False)
-            app._render_outlier_breakdown(
-                "Sensor",
-                self._summary(outlier_rows_by_column={"a": 100}, outlier_columns=["a"]),
-            )
-        assert fake_st.caption.call_count == 0
+    def test_a_single_screened_column_needs_no_union_explanation(self):
+        fake_st, captions = self._render(
+            self._summary(outlier_rows_by_column={"a": 100}, outlier_columns=["a"])
+        )
+        assert not any("union" in c for c in captions)
+        assert len(captions) == 1
         assert fake_st.dataframe.call_count == 1

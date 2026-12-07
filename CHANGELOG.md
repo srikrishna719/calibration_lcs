@@ -42,6 +42,12 @@
   comparison without a word. Config validation and training now stop with a
   message listing the supported names. XGBoost is still skipped quietly when
   the package is not installed, because it is a supported model, not a typo.
+- **The Preprocessing outlier breakdown shows again.** It appeared only when
+  rows were removed, and since outliers became kept and clipped per fold that
+  count is always 0, so the panel never showed. It now appears when rows are
+  flagged, says "flagged" rather than "removed", and states what training does
+  with the flags: sensor predictor values are clipped to bounds learned on each
+  training fold, and the reference settings do not affect the model.
 
 ### Added
 - **Statistical Diagnostics explains its numbers.** The coefficient table now
