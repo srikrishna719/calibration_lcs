@@ -17,7 +17,10 @@
 
 ---
 
-## Unreleased
+## v7.1 — Correctness fixes and clearer diagnostics *(2026-12-11)*
+
+Commits `aa19fe1` to `d503d98`, after the v7.0 tag. No import paths or config
+keys change.
 
 ### Fixed
 - **The hosted app no longer breaks when a deploy changes the package.**
@@ -71,6 +74,10 @@
 - **README: the outlier note matches the code.** It said outlier rows are
   dropped. They are kept, and predictor values are clipped to bounds learned on
   each training fold.
+- **The model guide lists the linear models' real settings** (`68a68e3`). It
+  showed scikit-learn's `fit_intercept` and `positive`, but OLS and Multiple
+  Linear Regression are fitted with statsmodels, always with an intercept and
+  no hyperparameters. Their one setting is `training.ols_predictor`.
 
 ---
 

@@ -5,5 +5,5 @@ The calibration core lives in the subpackages (``config``, ``modules``,
 on top of them.
 """
 
-# "+dev" marks code after the latest release tag (v7.0) that is not released yet.
-__version__ = "7.0.0+dev"
+# The v7.1 release. After the tag, main carries "7.1.0+dev" until the next one.
+__version__ = "7.1.0"
